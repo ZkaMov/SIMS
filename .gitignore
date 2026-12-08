@@ -41,3 +41,8 @@ artifacts/
 # OS generated files
 .DS_Store
 Thumbs.db
+
+# Archives
+*.rar
+*.zip
+*.7z
