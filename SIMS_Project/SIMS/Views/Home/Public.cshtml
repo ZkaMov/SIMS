@@ -1,0 +1,233 @@
+@{
+    ViewData["Title"] = "SIMS University";
+}
+
+<style>
+    .public-hero {
+        background: var(--sims-gradient);
+        border-radius: var(--sims-radius-xl);
+        padding: 56px 44px;
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 32px;
+        margin-bottom: 24px;
+        box-shadow: 0 18px 40px rgba(79, 70, 229, 0.22);
+    }
+
+    .public-hero-content {
+        max-width: 620px;
+    }
+
+    .public-hero-tag {
+        display: inline-block;
+        padding: 6px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.35);
+        border-radius: 999px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1px;
+        margin-bottom: 16px;
+    }
+
+    .public-hero h1 {
+        color: #fff;
+        font-size: clamp(30px, 4vw, 44px);
+        line-height: 1.18;
+        margin: 0 0 14px;
+        letter-spacing: -1px;
+    }
+
+    .public-hero p {
+        color: #e0e7ff;
+        font-size: 15px;
+        line-height: 1.7;
+        margin: 0 0 24px;
+    }
+
+    .public-hero-actions {
+        display: flex;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .public-hero-icon {
+        font-size: 110px;
+        color: rgba(255, 255, 255, 0.22);
+        flex-shrink: 0;
+    }
+
+    .public-section {
+        margin-bottom: 28px;
+    }
+
+    .public-grid-3 {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .public-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 18px;
+    }
+
+    .public-card {
+        background: var(--sims-surface);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: var(--sims-radius-lg);
+        padding: 24px;
+        box-shadow: var(--sims-shadow-sm);
+    }
+
+    .public-card-icon {
+        width: 44px;
+        height: 44px;
+        border-radius: 12px;
+        background: var(--sims-primary-soft);
+        color: var(--sims-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 20px;
+        margin-bottom: 14px;
+    }
+
+    .public-card h3 {
+        font-size: 17px;
+        margin: 0 0 8px;
+    }
+
+    .public-card p {
+        color: var(--sims-muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+        margin: 0 0 14px;
+    }
+
+    @@media (max-width: 900px) {
+        .public-hero {
+            flex-direction: column;
+            text-align: center;
+            padding: 40px 24px;
+        }
+
+        .public-hero-actions {
+            justify-content: center;
+        }
+
+        .public-hero-icon {
+            display: none;
+        }
+
+        .public-grid-3,
+        .public-grid-2 {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="public-hero">
+    <div class="public-hero-content">
+        <span class="public-hero-tag">WELCOME TO SIMS UNIVERSITY</span>
+        <h1>Building Knowledge.<br />Creating The Future.</h1>
+        <p>
+            SIMS University is a modern educational institution focused on academic development,
+            innovation, and preparing students for future opportunities.
+        </p>
+        <div class="public-hero-actions">
+            <a href="#academics" class="btn btn-light fw-bold text-primary">Explore Departments</a>
+            <a href="/Account/Login" class="btn btn-outline-light fw-bold">Student Portal Login</a>
+        </div>
+    </div>
+    <div class="public-hero-icon">
+        <i class="bi bi-mortarboard-fill"></i>
+    </div>
+</section>
+
+<section class="sims-stats-grid public-section">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-building"></i></div>
+        <div>
+            <div class="sims-stat-value">01</div>
+            <div class="sims-stat-label">University Campus</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon purple"><i class="bi bi-person-workspace"></i></div>
+        <div>
+            <div class="sims-stat-value">02</div>
+            <div class="sims-stat-label">Leadership Members</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-journal-check"></i></div>
+        <div>
+            <div class="sims-stat-value">06+</div>
+            <div class="sims-stat-label">Academic Services</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon info"><i class="bi bi-award-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">100%</div>
+            <div class="sims-stat-label">Learning Commitment</div>
+        </div>
+    </div>
+</section>
+
+<section class="public-section" id="leadership">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">Our Leadership</div>
+            <h2 class="sims-page-title">University Management Board</h2>
+        </div>
+    </div>
+
+    <div class="public-grid-2">
+        <div class="public-card">
+            <div class="public-card-icon"><i class="bi bi-person-badge-fill"></i></div>
+            <h3>Nguyễn Hữu Tú</h3>
+            <span class="sims-badge sims-badge-primary mb-2">RECTOR - HIỆU TRƯỞNG</span>
+            <p>Responsible for overall leadership, strategic direction, and development of SIMS University.</p>
+        </div>
+
+        <div class="public-card">
+            <div class="public-card-icon"><i class="bi bi-person-badge"></i></div>
+            <h3>Lê Duy Anh Đức</h3>
+            <span class="sims-badge sims-badge-primary mb-2">VICE RECTOR - HIỆU PHÓ</span>
+            <p>Supports university management and coordinates academic and operational activities.</p>
+        </div>
+    </div>
+</section>
+
+<section class="public-section" id="academics">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">Academic Information</div>
+            <h2 class="sims-page-title">Academic Departments &amp; Facilities</h2>
+        </div>
+    </div>
+
+    <div class="public-grid-3">
+        <div class="public-card">
+            <div class="public-card-icon"><i class="bi bi-laptop"></i></div>
+            <h3>Information Technology</h3>
+            <p>Computing, software development, databases, networking, and digital technology.</p>
+        </div>
+
+        <div class="public-card">
+            <div class="public-card-icon"><i class="bi bi-bar-chart-fill"></i></div>
+            <h3>Business Management</h3>
+            <p>Business knowledge, management principles, and professional skills.</p>
+        </div>
+
+        <div class="public-card">
+            <div class="public-card-icon"><i class="bi bi-book-fill"></i></div>
+            <h3>Academic Affairs</h3>
+            <p>Course organization, student records, and academic administration.</p>
+        </div>
+    </div>
+</section>

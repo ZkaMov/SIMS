@@ -1,0 +1,623 @@
+@using SIMS.Models
+@{
+    ViewData["Title"] = "Dashboard";
+    var username = ViewBag.Username ?? "User";
+    var role = ViewBag.Role as string ?? "System User";
+    var myClasses = ViewBag.MyClasses as List<ClassRoom> ?? new List<ClassRoom>();
+    var myCourses = ViewBag.MyCourses as List<Course> ?? new List<Course>();
+}
+
+<style>
+    .dash-banner {
+        background: var(--sims-gradient);
+        border-radius: var(--sims-radius-xl);
+        padding: 32px 36px;
+        color: #fff;
+        margin-bottom: 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 20px;
+        box-shadow: 0 14px 34px rgba(79, 70, 229, 0.22);
+    }
+
+    .dash-banner h1 {
+        color: #fff;
+        font-size: clamp(24px, 3vw, 32px);
+        font-weight: 800;
+        margin: 0 0 6px;
+        letter-spacing: -0.6px;
+    }
+
+    .dash-banner p {
+        color: #e0e7ff;
+        margin: 0;
+        font-size: 14px;
+    }
+
+    .dash-user-pill {
+        background: rgba(255, 255, 255, 0.14);
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 14px;
+        padding: 12px 18px;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        backdrop-filter: blur(8px);
+    }
+
+    .dash-user-avatar {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: #fff;
+        color: var(--sims-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        font-weight: 800;
+    }
+
+    .dash-columns {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr;
+        gap: 20px;
+        margin-bottom: 24px;
+    }
+
+    .quick-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .quick-link {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 16px;
+        border-radius: 12px;
+        background: var(--sims-surface-subtle);
+        border: 1px solid var(--sims-border-soft);
+        transition: all 0.18s ease;
+    }
+
+    .quick-link:hover {
+        background: var(--sims-primary-soft);
+        border-color: var(--sims-primary-border);
+        transform: translateY(-2px);
+    }
+
+    .quick-icon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        background: #fff;
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 10px;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        font-size: 18px;
+        color: var(--sims-primary);
+    }
+
+    .quick-link strong {
+        color: var(--sims-text);
+        font-size: 13.5px;
+        display: block;
+    }
+
+    .quick-link small {
+        color: var(--sims-muted);
+        display: block;
+        margin-top: 2px;
+        font-size: 12px;
+    }
+
+    .activity-item {
+        display: flex;
+        gap: 13px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--sims-border-soft);
+    }
+
+    .activity-item:first-child { padding-top: 0; }
+    .activity-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .activity-icon {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+        border-radius: 10px;
+        background: var(--sims-primary-soft);
+        color: var(--sims-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 16px;
+    }
+
+    .activity-item strong {
+        display: block;
+        color: var(--sims-text);
+        font-size: 13.5px;
+        margin-bottom: 2px;
+    }
+
+    .activity-item p {
+        color: var(--sims-muted);
+        font-size: 12.5px;
+        margin: 0;
+    }
+
+    .system-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 14px;
+        margin-bottom: 24px;
+    }
+
+    .system-item {
+        background: var(--sims-surface-subtle);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 12px;
+        padding: 16px;
+    }
+
+    .system-item span {
+        color: var(--sims-muted);
+        display: block;
+        font-size: 12px;
+        margin-bottom: 4px;
+    }
+
+    .system-item strong {
+        color: var(--sims-text);
+        font-size: 15px;
+    }
+
+    .uni-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 16px;
+        margin-top: 16px;
+    }
+
+    .uni-card {
+        background: var(--sims-surface);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: var(--sims-radius-lg);
+        padding: 22px;
+        box-shadow: var(--sims-shadow-sm);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 12px;
+    }
+
+    .uni-card h4 {
+        margin: 0 0 6px;
+        font-size: 16px;
+    }
+
+    .uni-card p {
+        margin: 0;
+        color: var(--sims-muted);
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .uni-icon {
+        width: 42px;
+        height: 42px;
+        border-radius: 11px;
+        background: var(--sims-primary-soft);
+        color: var(--sims-primary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 19px;
+        margin-bottom: 8px;
+    }
+
+    .info-modal {
+        display: none;
+        position: fixed;
+        inset: 0;
+        z-index: 1200;
+        background: rgba(15, 23, 42, 0.55);
+        backdrop-filter: blur(4px);
+        padding: 20px;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .info-modal-content {
+        background: var(--sims-surface);
+        width: 100%;
+        max-width: 520px;
+        max-height: 85vh;
+        overflow-y: auto;
+        border-radius: 18px;
+        padding: 28px;
+        position: relative;
+        box-shadow: var(--sims-shadow-lg);
+    }
+
+    .info-modal-close {
+        position: absolute;
+        right: 16px;
+        top: 16px;
+        border: none;
+        background: var(--sims-surface-subtle);
+        color: var(--sims-text);
+        width: 34px;
+        height: 34px;
+        border-radius: 10px;
+        cursor: pointer;
+        font-size: 18px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .info-modal-close:hover {
+        background: var(--sims-border);
+    }
+
+    .info-modal-content h2 {
+        color: var(--sims-primary);
+        font-size: 20px;
+        margin: 0 0 14px;
+        padding-right: 32px;
+    }
+
+    .info-modal-content p {
+        color: var(--sims-text-secondary);
+        line-height: 1.7;
+        font-size: 14px;
+        margin-bottom: 10px;
+    }
+
+    @@media (max-width: 960px) {
+        .dash-columns,
+        .uni-grid,
+        .system-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @@media (max-width: 640px) {
+        .dash-banner {
+            padding: 24px 20px;
+        }
+
+        .quick-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<section class="dash-banner">
+    <div>
+        <h1>Welcome back, @username!</h1>
+        <p>SIMS University Management Dashboard — manage your academic operations in one place.</p>
+    </div>
+
+    <div class="dash-user-pill">
+        <div class="dash-user-avatar">@username.ToString().Substring(0, 1).ToUpperInvariant()</div>
+        <div>
+            <strong style="display:block;font-size:14px;">@username</strong>
+            <span style="font-size:12px;color:#e0e7ff;">@role</span>
+        </div>
+    </div>
+</section>
+
+<section class="sims-stats-grid">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-mortarboard-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@(ViewBag.TotalStudents ?? "—")</div>
+            <div class="sims-stat-label">@(role == "Student" ? "My Classes" : role == "Teacher" ? "My Class Students" : "Total Students")</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon purple"><i class="bi bi-book-half"></i></div>
+        <div>
+            <div class="sims-stat-value">@(ViewBag.TotalCourses ?? "—")</div>
+            <div class="sims-stat-label">@(role == "Student" ? "Enrolled Courses" : role == "Teacher" ? "Teaching Courses" : "Total Courses")</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@(ViewBag.TotalUsers ?? "—")</div>
+            <div class="sims-stat-label">System Users</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon warning"><i class="bi bi-person-plus-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@(ViewBag.NewStudents ?? "—")</div>
+            <div class="sims-stat-label">New Students</div>
+        </div>
+    </div>
+</section>
+
+<section class="dash-columns">
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-lightning-charge-fill text-primary"></i> Quick Access</h3>
+            <span class="sims-badge sims-badge-primary">MANAGEMENT</span>
+        </div>
+        <div class="sims-card-body">
+            <div class="quick-grid">
+                @if (role == "Student")
+                {
+                    <a href="/Class/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-easel2-fill"></i></div>
+                        <div>
+                            <strong>My Classes</strong>
+                            <small>View enrolled classes (@myClasses.Count)</small>
+                        </div>
+                    </a>
+
+                    <a href="/Course/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-book-half"></i></div>
+                        <div>
+                            <strong>My Courses</strong>
+                            <small>View studying courses (@myCourses.Count)</small>
+                        </div>
+                    </a>
+
+                    <a href="/Schedule/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-calendar3"></i></div>
+                        <div>
+                            <strong>My Schedule</strong>
+                            <small>View authorized class schedules</small>
+                        </div>
+                    </a>
+
+                    <a href="/Student/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-person-badge-fill"></i></div>
+                        <div>
+                            <strong>My Profile</strong>
+                            <small>View student information</small>
+                        </div>
+                    </a>
+                }
+                else if (role == "Teacher")
+                {
+                    <a href="/Class/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-easel2-fill"></i></div>
+                        <div>
+                            <strong>My Teaching Classes</strong>
+                            <small>Assigned classes (@myClasses.Count)</small>
+                        </div>
+                    </a>
+
+                    <a href="/Student/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-people-fill"></i></div>
+                        <div>
+                            <strong>My Class Students</strong>
+                            <small>View students in your classes</small>
+                        </div>
+                    </a>
+
+                    <a href="/Schedule/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-calendar3"></i></div>
+                        <div>
+                            <strong>Teaching Schedule</strong>
+                            <small>View your class timetable</small>
+                        </div>
+                    </a>
+
+                    <a href="/Attendance/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-check2-square"></i></div>
+                        <div>
+                            <strong>Attendance</strong>
+                            <small>Manage class attendance</small>
+                        </div>
+                    </a>
+                }
+                else
+                {
+                    <a href="/Student/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-people-fill"></i></div>
+                        <div>
+                            <strong>Student Management</strong>
+                            <small>Manage student records</small>
+                        </div>
+                    </a>
+
+                    <a href="/Course/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-book-half"></i></div>
+                        <div>
+                            <strong>Course Management</strong>
+                            <small>Manage academic courses</small>
+                        </div>
+                    </a>
+
+                    <a href="/Class/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-easel2-fill"></i></div>
+                        <div>
+                            <strong>Class Management</strong>
+                            <small>Manage classes and enrollment</small>
+                        </div>
+                    </a>
+
+                    <a href="/Schedule/Index" class="quick-link">
+                        <div class="quick-icon"><i class="bi bi-calendar3"></i></div>
+                        <div>
+                            <strong>Schedule &amp; Permissions</strong>
+                            <small>Manage timetables &amp; access</small>
+                        </div>
+                    </a>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-activity text-primary"></i> System Overview</h3>
+            <span class="sims-badge sims-badge-neutral">MODULES</span>
+        </div>
+        <div class="sims-card-body">
+            <div class="activity-item">
+                <div class="activity-icon"><i class="bi bi-mortarboard-fill"></i></div>
+                <div>
+                    <strong>Student Management</strong>
+                    <p>Manage student profiles, enrollments, and academic records.</p>
+                </div>
+            </div>
+
+            <div class="activity-item">
+                <div class="activity-icon"><i class="bi bi-book-half"></i></div>
+                <div>
+                    <strong>Course &amp; Class Organization</strong>
+                    <p>Organize courses, classes, schedules, and attendance tracking.</p>
+                </div>
+            </div>
+
+            <div class="activity-item">
+                <div class="activity-icon"><i class="bi bi-shield-check"></i></div>
+                <div>
+                    <strong>Role-Based Access</strong>
+                    <p>Signed in as <strong>@role</strong> with tailored permissions.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h3 class="sims-card-title"><i class="bi bi-building text-primary"></i> SIMS University Overview</h3>
+        <span class="sims-badge sims-badge-primary">INSTITUTION</span>
+    </div>
+    <div class="sims-card-body">
+        <div class="system-grid">
+            <div class="system-item">
+                <span>System Name</span>
+                <strong>SIMS University Portal</strong>
+            </div>
+            <div class="system-item">
+                <span>Management Board</span>
+                <strong>Nguyễn Hữu Tú (Rector) · Lê Duy Anh Đức (Vice Rector)</strong>
+            </div>
+            <div class="system-item">
+                <span>Current User Role</span>
+                <strong>@role</strong>
+            </div>
+        </div>
+
+        <div class="uni-grid">
+            <div class="uni-card">
+                <div>
+                    <div class="uni-icon"><i class="bi bi-laptop"></i></div>
+                    <h4>Information Technology</h4>
+                    <p>Computing, software development, databases, and digital technologies.</p>
+                </div>
+                <div>
+                    <button type="button" class="sims-action-btn" onclick="showInfo('it')">Learn More</button>
+                </div>
+            </div>
+
+            <div class="uni-card">
+                <div>
+                    <div class="uni-icon"><i class="bi bi-bar-chart-line-fill"></i></div>
+                    <h4>Business Management</h4>
+                    <p>Business operations, management principles, and professional skills.</p>
+                </div>
+                <div>
+                    <button type="button" class="sims-action-btn" onclick="showInfo('business')">Learn More</button>
+                </div>
+            </div>
+
+            <div class="uni-card">
+                <div>
+                    <div class="uni-icon"><i class="bi bi-journal-bookmark-fill"></i></div>
+                    <h4>Mission &amp; Leadership</h4>
+                    <p>Transparency, effective academic organization, and student success.</p>
+                </div>
+                <div class="sims-action-group">
+                    <button type="button" class="sims-action-btn" onclick="showInfo('mission')">Mission</button>
+                    <button type="button" class="sims-action-btn" onclick="showInfo('rector')">Rector</button>
+                    <button type="button" class="sims-action-btn" onclick="showInfo('vice')">Vice Rector</button>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="info-modal" id="infoModal" onclick="closeOutside(event)">
+    <div class="info-modal-content">
+        <button type="button" class="info-modal-close" onclick="closeInfo()">
+            <i class="bi bi-x-lg"></i>
+        </button>
+        <div id="modalBody"></div>
+    </div>
+</div>
+
+<script>
+    const information = {
+        mission: {
+            title: "Our Mission & Vision",
+            body: `
+                <p><b>Mission:</b> To provide a supportive learning environment that develops knowledge, practical skills and professional values.</p>
+                <p><b>Vision:</b> To become a modern educational institution that applies technology and innovation to improve learning experiences.</p>
+                <p><b>Core values:</b> Knowledge, responsibility, innovation and collaboration.</p>`
+        },
+        rector: {
+            title: "Nguyễn Hữu Tú - Rector",
+            body: `
+                <p><b>Position:</b> Hiệu trưởng - Rector</p>
+                <p><b>Responsibilities:</b> Overall leadership, strategic planning and university development.</p>
+                <p><b>Management areas:</b> Institutional direction, organisational development and educational quality.</p>`
+        },
+        vice: {
+            title: "Lê Duy Anh Đức - Vice Rector",
+            body: `
+                <p><b>Position:</b> Hiệu phó - Vice Rector</p>
+                <p><b>Responsibilities:</b> Supporting the Rector in university management and coordinating academic and operational activities.</p>`
+        },
+        it: {
+            title: "Information Technology",
+            body: `<p>This department focuses on computing, software development, databases, networking and digital technologies.</p>`
+        },
+        business: {
+            title: "Business Management",
+            body: `<p>This department focuses on business operations, management principles, communication and professional development.</p>`
+        }
+    };
+
+    function showInfo(key) {
+        const item = information[key];
+        if (!item) return;
+        document.getElementById("modalBody").innerHTML = "<h2>" + item.title + "</h2>" + item.body;
+        document.getElementById("infoModal").style.display = "flex";
+    }
+
+    function closeInfo() {
+        document.getElementById("infoModal").style.display = "none";
+    }
+
+    function closeOutside(event) {
+        if (event.target.id === "infoModal") {
+            closeInfo();
+        }
+    }
+
+    document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape") {
+            closeInfo();
+        }
+    });
+</script>

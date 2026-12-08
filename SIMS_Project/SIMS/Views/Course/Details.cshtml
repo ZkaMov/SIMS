@@ -1,0 +1,191 @@
+@model SIMS.Models.Course
+
+@{
+    ViewData["Title"] = "Course Details";
+    var role = ViewBag.Role as string ?? "";
+    bool isEnrolled = ViewBag.IsEnrolled is bool enrolled && enrolled;
+    var enrolledClasses = ViewBag.EnrolledClasses as List<SIMS.Models.ClassRoom> ?? new List<SIMS.Models.ClassRoom>();
+
+    var courseName = Model?.CourseName ?? "Course";
+    var courseCode = Model?.CourseCode ?? "N/A";
+    var description = string.IsNullOrWhiteSpace(Model?.Description)
+        ? "No description is available for this course yet."
+        : Model.Description;
+
+    var nameLower = courseName.ToLowerInvariant();
+    var imageUrl = nameLower.Contains("python")
+        ? "https://images.unsplash.com/photo-1526379095098-d400fd0bf935?auto=format&fit=crop&w=1400&q=85"
+        : nameLower.Contains("web") || nameLower.Contains("programming") || nameLower.Contains("computer")
+            ? "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=1400&q=85"
+            : nameLower.Contains("cloud") || nameLower.Contains("aws")
+                ? "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=1400&q=85"
+                : nameLower.Contains("design") || nameLower.Contains("figma") || nameLower.Contains("ui")
+                    ? "https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=1400&q=85"
+                    : nameLower.Contains("english")
+                        ? "https://images.unsplash.com/photo-1456513080510-7bf3a84b82f8?auto=format&fit=crop&w=1400&q=85"
+                        : "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1400&q=85";
+}
+
+<style>
+    .course-detail-hero {
+        position: relative;
+        border-radius: var(--sims-radius-xl);
+        overflow: hidden;
+        padding: 40px 36px;
+        color: #fff;
+        background: var(--sims-gradient);
+        margin-bottom: 24px;
+        box-shadow: var(--sims-shadow-md);
+    }
+
+    .course-detail-hero img {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        opacity: 0.22;
+    }
+
+    .course-detail-hero-inner {
+        position: relative;
+        z-index: 1;
+        max-width: 720px;
+    }
+
+    .course-detail-grid {
+        display: grid;
+        grid-template-columns: 1.5fr 1fr;
+        gap: 20px;
+    }
+
+    .info-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--sims-border-soft);
+    }
+
+    .info-row:last-child {
+        border-bottom: 0;
+    }
+
+    .info-row-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        background: var(--sims-primary-soft);
+        color: var(--sims-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 18px;
+        flex-shrink: 0;
+    }
+
+    @@media (max-width: 850px) {
+        .course-detail-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">
+            <a asp-controller="Home" asp-action="Index" class="text-decoration-none">Dashboard</a> /
+            <a asp-controller="Course" asp-action="Index" class="text-decoration-none">Courses</a> / Details
+        </div>
+        <h1 class="sims-page-title">@courseName</h1>
+    </div>
+    <a asp-action="Index" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Courses
+    </a>
+</div>
+
+@if (role == "Student")
+{
+    <div class="sims-alert @(isEnrolled ? "sims-alert-success" : "sims-alert-info")">
+        <i class="bi @(isEnrolled ? "bi-check-circle-fill" : "bi-info-circle-fill")"></i>
+        @if (isEnrolled)
+        {
+            <span>
+                <strong>Enrolled:</strong> You are currently studying this course.
+                @if (enrolledClasses.Any())
+                {
+                    <span>(Classes: @string.Join(", ", enrolledClasses.Select(c => c.ClassCode)))</span>
+                }
+            </span>
+        }
+        else
+        {
+            <span>You are not currently enrolled in this course.</span>
+        }
+    </div>
+}
+
+<section class="course-detail-hero">
+    <img src="@imageUrl" alt="" onerror="this.style.display='none';" />
+    <div class="course-detail-hero-inner">
+        <span class="sims-badge sims-badge-neutral mb-3">Course Code: @courseCode</span>
+        <h2 style="color:#fff;font-size:clamp(24px,3vw,34px);margin:0 0 10px;">@courseName</h2>
+        <p style="color:#e0e7ff;margin:0;font-size:14.5px;line-height:1.6;">@description</p>
+    </div>
+</section>
+
+<div class="course-detail-grid">
+    <section class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-info-circle text-primary"></i> Course Information</h3>
+        </div>
+        <div class="sims-card-body">
+            <p class="text-muted mb-4">@description</p>
+
+            <div class="info-row">
+                <div class="info-row-icon"><i class="bi bi-hash"></i></div>
+                <div>
+                    <div class="text-muted small">Course ID</div>
+                    <div class="fw-bold">@(Model?.Id ?? 0)</div>
+                </div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-row-icon"><i class="bi bi-tag-fill"></i></div>
+                <div>
+                    <div class="text-muted small">Course Code</div>
+                    <div class="fw-bold">@courseCode</div>
+                </div>
+            </div>
+
+            <div class="info-row">
+                <div class="info-row-icon"><i class="bi bi-book-half"></i></div>
+                <div>
+                    <div class="text-muted small">Course Name</div>
+                    <div class="fw-bold">@courseName</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <aside class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-people-fill text-primary"></i> Capacity Overview</h3>
+        </div>
+        <div class="sims-card-body text-center">
+            <div class="sims-stat-value" style="font-size:40px;color:var(--sims-primary);">
+                @((Model?.MaxStudents ?? 0).ToString("N0"))
+            </div>
+            <div class="text-muted small mb-4">Maximum Student Capacity</div>
+
+            <div class="p-3 rounded-3 text-start mb-4" style="background:var(--sims-primary-soft);">
+                <div class="fw-bold text-primary mb-1">Programme Status</div>
+                <div class="small text-muted">Active learning programme in SIMS University.</div>
+            </div>
+
+            <a asp-action="Index" class="btn btn-primary w-100">
+                <i class="bi bi-arrow-left"></i> Back to Courses
+            </a>
+        </div>
+    </aside>
+</div>

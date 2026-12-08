@@ -1,0 +1,334 @@
+@model List<SIMS.Models.Student>
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Student Management";
+
+    var role = ViewBag.Role as string ?? "";
+    var searchString = ViewBag.SearchString as string ?? "";
+    int? selectedClassId = ViewBag.SelectedClassId as int?;
+    var selectedMajor = ViewBag.SelectedMajor as string ?? "";
+    var majors = ViewBag.Majors as List<string> ?? new List<string>();
+    var canManage = role == "Admin" || role == "Staff";
+
+    var courses = ViewBag.Courses as List<Course> ?? new List<Course>();
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+    var classStudents = ViewBag.ClassStudents as List<ClassStudent> ?? new List<ClassStudent>();
+}
+
+<style>
+    .student-cell {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+
+    .student-avatar {
+        width: 38px;
+        height: 38px;
+        flex: 0 0 38px;
+        border-radius: 10px;
+        background: var(--sims-primary-soft);
+        color: var(--sims-primary);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-weight: 800;
+        font-size: 14px;
+    }
+
+    .student-name {
+        font-weight: 700;
+        color: var(--sims-text);
+        line-height: 1.25;
+    }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">
+            SIMS / @(role == "Teacher" ? "MY CLASS STUDENTS" : role == "Student" ? "MY PROFILE" : "MANAGEMENT")
+        </div>
+        <h1 class="sims-page-title">
+            @(role == "Teacher" ? "Students in Your Classes" : role == "Student" ? "My Student Profile" : "Student Management")
+        </h1>
+        <p class="sims-page-subtitle">
+            @(role == "Teacher"
+                ? "View students currently enrolled in the classes you teach."
+                : role == "Student"
+                    ? "View your profile, enrolled classes, and active courses."
+                    : "View and manage student records in one place.")
+        </p>
+    </div>
+
+    <div class="sims-page-actions">
+        @if (role == "Student")
+        {
+            <a asp-controller="Class" asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-easel2-fill"></i> My Classes
+            </a>
+            <a asp-controller="Course" asp-action="Index" class="btn btn-primary">
+                <i class="bi bi-book-half"></i> My Courses
+            </a>
+        }
+        @if (canManage)
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add Student
+            </a>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-6">
+        <div class="sims-stat-card h-100">
+            <div class="sims-stat-icon primary"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(Model?.Count ?? 0)</div>
+                <div class="sims-stat-label">Students in current view</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-md-6">
+        <div class="sims-stat-card h-100">
+            <div class="sims-stat-icon purple"><i class="bi bi-shield-check"></i></div>
+            <div>
+                <div class="sims-stat-value">@role</div>
+                <div class="sims-stat-label">Your access level</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<form asp-action="Index" method="get" class="sims-filter-bar">
+    <div class="sims-search-wrap">
+        <i class="bi bi-search"></i>
+        <input type="text"
+               name="searchString"
+               value="@searchString"
+               class="form-control"
+               placeholder="Search by student code or full name..."
+               aria-label="Search students" />
+    </div>
+
+    @if (role != "Student" && majors.Any())
+    {
+        <div style="min-width: 200px;">
+            <select name="major" class="form-select" aria-label="Filter by major">
+                <option value="">All Majors</option>
+                @foreach (var m in majors)
+                {
+                    if (string.Equals(selectedMajor, m, StringComparison.OrdinalIgnoreCase))
+                    {
+                        <option value="@m" selected>@m</option>
+                    }
+                    else
+                    {
+                        <option value="@m">@m</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+
+    @if (role != "Student" && classes.Any())
+    {
+        <div style="min-width: 220px;">
+            <select name="classId" class="form-select" aria-label="Filter by class">
+                <option value="">@(role == "Teacher" ? "All My Classes" : "All Classes")</option>
+                @foreach (var cls in classes)
+                {
+                    if (selectedClassId == cls.Id)
+                    {
+                        <option value="@cls.Id" selected>@cls.ClassCode - @cls.ClassName</option>
+                    }
+                    else
+                    {
+                        <option value="@cls.Id">@cls.ClassCode - @cls.ClassName</option>
+                    }
+                }
+            </select>
+        </div>
+    }
+
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-search"></i> Search
+        </button>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </a>
+    </div>
+</form>
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-table text-primary"></i> Student Records</h2>
+        <span class="sims-badge sims-badge-neutral">@(Model?.Count ?? 0) record(s)</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="sims-table">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Major</th>
+                    <th>Date of Birth</th>
+                    <th>Email</th>
+                    <th>Phone</th>
+                    <th>Academic Record</th>
+                    <th>Classes</th>
+                    <th>Enrolled Courses</th>
+                    @if (canManage)
+                    {
+                        <th class="text-end">Actions</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @if (Model == null || Model.Count == 0)
+                {
+                    <tr>
+                        <td colspan="@(canManage ? 9 : 8)">
+                            <div class="sims-empty-state">
+                                <i class="bi bi-person-x"></i>
+                                <h4>No students found</h4>
+                                <p>Try adjusting your search or class filter.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                else
+                {
+                    @foreach (var student in Model)
+                    {
+                        var studentClassIds = classStudents
+                            .Where(cs => string.Equals(
+                                cs.StudentCode?.Trim(),
+                                student.StudentCode?.Trim(),
+                                StringComparison.OrdinalIgnoreCase))
+                            .Select(cs => cs.ClassId)
+                            .ToHashSet();
+
+                        var studentClasses = classes
+                            .Where(c => studentClassIds.Contains(c.Id))
+                            .ToList();
+
+                        var enrolledCourseIds = new HashSet<int>();
+                        if (student.CourseId > 0)
+                        {
+                            enrolledCourseIds.Add(student.CourseId);
+                        }
+                        foreach (var sc in studentClasses)
+                        {
+                            if (sc.CourseId > 0)
+                            {
+                                enrolledCourseIds.Add(sc.CourseId);
+                            }
+                        }
+
+                        var studentCourses = courses
+                            .Where(c => enrolledCourseIds.Contains(c.Id))
+                            .ToList();
+
+                        <tr>
+                            <td>
+                                <div class="student-cell">
+                                    <div class="student-avatar">
+                                        @(string.IsNullOrWhiteSpace(student.FullName)
+                                            ? "S"
+                                            : student.FullName.Trim().Substring(0, 1).ToUpper())
+                                    </div>
+                                    <div>
+                                        <div class="student-name">@student.FullName</div>
+                                        <span class="sims-code-badge mt-1">@student.StudentCode</span>
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(student.Major))
+                                {
+                                    <span class="sims-badge sims-badge-primary">@student.Major</span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Not assigned</span>
+                                }
+                            </td>
+                            <td>@student.DateOfBirth</td>
+                            <td>@student.Email</td>
+                            <td>@student.Phone</td>
+                            <td>
+                                <span class="sims-badge sims-badge-info">@student.AcademicRecord</span>
+                            </td>
+                            <td>
+                                @if (studentClasses.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var cls in studentClasses)
+                                        {
+                                            <a asp-controller="Class"
+                                               asp-action="Details"
+                                               asp-route-id="@cls.Id"
+                                               class="sims-code-badge">
+                                                @cls.ClassCode
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">Not assigned</span>
+                                }
+                            </td>
+                            <td>
+                                @if (studentCourses.Any())
+                                {
+                                    <div class="d-flex flex-wrap gap-1">
+                                        @foreach (var crs in studentCourses)
+                                        {
+                                            <a asp-controller="Course"
+                                               asp-action="Details"
+                                               asp-route-id="@crs.Id"
+                                               class="sims-code-badge">
+                                                @crs.CourseCode - @crs.CourseName
+                                            </a>
+                                        }
+                                    </div>
+                                }
+                                else
+                                {
+                                    <span class="sims-code-badge">Course #@student.CourseId</span>
+                                }
+                            </td>
+                            @if (canManage)
+                            {
+                                <td class="text-end text-nowrap">
+                                    <div class="sims-action-group">
+                                        <a asp-action="Edit"
+                                           asp-route-id="@student.Id"
+                                           class="sims-action-btn">
+                                            <i class="bi bi-pencil-square"></i> Edit
+                                        </a>
+                                        <form asp-action="Delete"
+                                              asp-route-id="@student.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Are you sure you want to delete this student?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="sims-action-btn sims-action-delete">
+                                                <i class="bi bi-trash3"></i> Delete
+                                            </button>
+                                        </form>
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

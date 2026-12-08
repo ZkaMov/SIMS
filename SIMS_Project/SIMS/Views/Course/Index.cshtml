@@ -1,0 +1,437 @@
+@model List<SIMS.Models.Course>
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Course Management";
+
+    var role = ViewBag.Role as string ?? "";
+    var courses = Model ?? new List<SIMS.Models.Course>();
+
+    var enrolledCourseIds = ViewBag.EnrolledCourseIds as HashSet<int> ?? new HashSet<int>();
+    var enrolledClasses = ViewBag.EnrolledClasses as List<ClassRoom> ?? new List<ClassRoom>();
+    int primaryCourseId = ViewBag.PrimaryCourseId is int pid ? pid : 0;
+
+    var teachingCourseIds = ViewBag.TeachingCourseIds as HashSet<int> ?? new HashSet<int>();
+    var teachingClasses = ViewBag.TeachingClasses as List<ClassRoom> ?? new List<ClassRoom>();
+
+    var myEnrolledCourses = courses.Where(c => enrolledCourseIds.Contains(c.Id)).ToList();
+    var myTeachingCourses = courses.Where(c => teachingCourseIds.Contains(c.Id)).ToList();
+
+    var totalCourses = courses.Count;
+    var totalCapacity = courses.Sum(c => c.MaxStudents);
+    var avgCapacity = totalCourses > 0
+        ? (int)Math.Round((double)totalCapacity / totalCourses)
+        : 0;
+
+    var programmingCourses = courses.Count(c =>
+        !string.IsNullOrWhiteSpace(c.CourseName) &&
+        (c.CourseName.Contains("Programming", StringComparison.OrdinalIgnoreCase) ||
+         c.CourseName.Contains("Development", StringComparison.OrdinalIgnoreCase)));
+
+    var featuredCourses = courses.Take(4).ToList();
+
+    var courseImages = new[]
+    {
+        "https://images.unsplash.com/photo-1515879218367-8466d910aaa4?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1498050108023-c5249f4df085?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80",
+        "https://images.unsplash.com/photo-1558655146-9f40138edfeb?auto=format&fit=crop&w=800&q=80"
+    };
+}
+
+<style>
+    .course-feature-card {
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        background: var(--sims-surface);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: var(--sims-radius-lg);
+        overflow: hidden;
+        box-shadow: var(--sims-shadow-sm);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .course-feature-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--sims-shadow-md);
+    }
+
+    .course-image-wrap {
+        position: relative;
+        height: 150px;
+        background: var(--sims-gradient);
+        overflow: hidden;
+    }
+
+    .course-image {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+
+    .course-image-placeholder {
+        display: none;
+        width: 100%;
+        height: 100%;
+        align-items: center;
+        justify-content: center;
+        font-size: 40px;
+        color: #fff;
+    }
+
+    .course-card-body {
+        padding: 18px;
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .course-card-title {
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 16px;
+        font-weight: 800;
+        color: var(--sims-text);
+        margin-bottom: 6px;
+    }
+
+    .course-card-description {
+        color: var(--sims-muted);
+        font-size: 13px;
+        line-height: 1.5;
+        flex: 1;
+    }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ACADEMIC</div>
+        <h1 class="sims-page-title">Course Management</h1>
+        <p class="sims-page-subtitle">Manage learning programmes and course capacity.</p>
+    </div>
+
+    <div class="sims-page-actions">
+        @if (role == "Admin")
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add New Course
+            </a>
+        }
+    </div>
+</div>
+
+@if (role == "Student")
+{
+    <section class="sims-card mb-4">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-mortarboard-fill text-primary"></i> My Enrolled Courses (@myEnrolledCourses.Count)</h2>
+            <span class="sims-badge sims-badge-primary">STUDYING</span>
+        </div>
+        <div class="sims-card-body">
+            @if (myEnrolledCourses.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var myCourse in myEnrolledCourses)
+                    {
+                        var relatedClasses = enrolledClasses.Where(c => c.CourseId == myCourse.Id).ToList();
+                        bool isPrimary = myCourse.Id == primaryCourseId;
+
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="course-feature-card p-3">
+                                <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                    <span class="sims-code-badge">@myCourse.CourseCode</span>
+                                    <span class="sims-badge sims-badge-success">Studying</span>
+                                </div>
+                                <div class="course-card-title">@myCourse.CourseName</div>
+                                <div class="course-card-description mb-3">
+                                    @(string.IsNullOrWhiteSpace(myCourse.Description)
+                                        ? "Active enrolled course."
+                                        : myCourse.Description)
+                                </div>
+                                <div class="d-flex flex-wrap gap-1 mb-3">
+                                    @if (isPrimary)
+                                    {
+                                        <span class="sims-badge sims-badge-primary">Primary Programme</span>
+                                    }
+                                    @foreach (var cls in relatedClasses)
+                                    {
+                                        <a asp-controller="Class"
+                                           asp-action="Details"
+                                           asp-route-id="@cls.Id"
+                                           class="sims-badge sims-badge-info">
+                                            Class: @cls.ClassCode
+                                        </a>
+                                    }
+                                </div>
+                                <a asp-action="Details" asp-route-id="@myCourse.Id" class="sims-action-btn w-100">
+                                    View Course Details <i class="bi bi-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="sims-empty-state py-3">
+                    <i class="bi bi-journal-x"></i>
+                    <h4>You are not enrolled in any courses yet</h4>
+                    <p class="mb-0">Contact Admin or Staff to be assigned to a course or class.</p>
+                </div>
+            }
+        </div>
+    </section>
+}
+else if (role == "Teacher" && myTeachingCourses.Any())
+{
+    <section class="sims-card mb-4">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-person-video3 text-primary"></i> Courses You Teach (@myTeachingCourses.Count)</h2>
+        </div>
+        <div class="sims-card-body">
+            <div class="d-flex flex-wrap gap-2">
+                @foreach (var tCourse in myTeachingCourses)
+                {
+                    <a asp-action="Details" asp-route-id="@tCourse.Id" class="sims-action-btn">
+                        <i class="bi bi-book"></i> @tCourse.CourseCode - @tCourse.CourseName
+                    </a>
+                }
+            </div>
+        </div>
+    </section>
+}
+
+<section class="sims-stats-grid">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-book-half"></i></div>
+        <div>
+            <div class="sims-stat-value">@totalCourses</div>
+            <div class="sims-stat-label">Total Courses</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon purple"><i class="bi bi-mortarboard-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@totalCapacity.ToString("N0")</div>
+            <div class="sims-stat-label">Total Course Capacity</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-code-slash"></i></div>
+        <div>
+            <div class="sims-stat-value">@programmingCourses</div>
+            <div class="sims-stat-label">Programming Courses</div>
+        </div>
+    </div>
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon warning"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@avgCapacity</div>
+            <div class="sims-stat-label">Average Capacity</div>
+        </div>
+    </div>
+</section>
+
+@if (featuredCourses.Any())
+{
+    <div class="mb-3">
+        <h2 class="sims-card-title mb-1">Explore Courses</h2>
+        <p class="sims-page-subtitle">Discover the learning programmes available in SIMS.</p>
+    </div>
+
+    <div class="row g-3 mb-4">
+        @for (var i = 0; i < featuredCourses.Count; i++)
+        {
+            var course = featuredCourses[i];
+            var imageUrl = courseImages[i];
+
+            <div class="col-12 col-md-6 col-xl-3">
+                <div class="course-feature-card">
+                    <div class="course-image-wrap">
+                        <img src="@imageUrl"
+                             class="course-image"
+                             alt="@course.CourseName"
+                             loading="lazy"
+                             onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />
+                        <div class="course-image-placeholder"><i class="bi bi-book-half"></i></div>
+                    </div>
+
+                    <div class="course-card-body">
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <span class="sims-code-badge">@course.CourseCode</span>
+                            <span class="sims-badge sims-badge-neutral">Cap: @course.MaxStudents</span>
+                        </div>
+                        <div class="course-card-title">@course.CourseName</div>
+                        <div class="course-card-description mb-3">
+                            @(string.IsNullOrWhiteSpace(course.Description)
+                                ? "Explore this learning programme and its course information."
+                                : course.Description)
+                        </div>
+                        <a asp-action="Details" asp-route-id="@course.Id" class="btn btn-primary btn-sm w-100">
+                            View Details <i class="bi bi-arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}
+
+<section class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-table text-primary"></i> All Courses</h2>
+        <span class="sims-badge sims-badge-neutral">
+            Showing <strong id="courseVisibleCount">@totalCourses</strong> of @totalCourses
+        </span>
+    </div>
+
+    <div class="sims-card-body">
+        <div class="d-flex flex-wrap gap-2 mb-3">
+            <div class="sims-search-wrap">
+                <i class="bi bi-search"></i>
+                <input type="search"
+                       id="courseSearch"
+                       class="form-control"
+                       placeholder="Search by course code, name or description..."
+                       aria-label="Search courses" />
+            </div>
+            <button type="button" id="courseReset" class="btn btn-secondary">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </button>
+        </div>
+
+        <div class="table-responsive">
+            <table class="sims-table" id="courseTable">
+                <thead>
+                    <tr>
+                        <th>Course Code</th>
+                        <th>Course Name</th>
+                        <th>Description</th>
+                        <th>Max Students</th>
+                        <th>Details</th>
+                        @if (role == "Admin")
+                        {
+                            <th class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (courses.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="@(role == "Admin" ? 6 : 5)">
+                                <div class="sims-empty-state">
+                                    <i class="bi bi-book"></i>
+                                    <h4>No courses found</h4>
+                                    <p class="mb-0">There are currently no course records.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var course in courses)
+                        {
+                            bool isStudentEnrolled = role == "Student" && enrolledCourseIds.Contains(course.Id);
+                            bool isTeacherTeaching = role == "Teacher" && teachingCourseIds.Contains(course.Id);
+
+                            <tr class="course-row">
+                                <td>
+                                    <span class="sims-code-badge">@course.CourseCode</span>
+                                </td>
+                                <td class="fw-semibold text-dark">
+                                    @course.CourseName
+                                    @if (isStudentEnrolled)
+                                    {
+                                        <span class="sims-badge sims-badge-success ms-1">Studying</span>
+                                    }
+                                    else if (isTeacherTeaching)
+                                    {
+                                        <span class="sims-badge sims-badge-primary ms-1">Teaching</span>
+                                    }
+                                </td>
+                                <td class="text-muted">
+                                    @(string.IsNullOrWhiteSpace(course.Description)
+                                        ? "No description available"
+                                        : course.Description)
+                                </td>
+                                <td>@course.MaxStudents</td>
+                                <td>
+                                    <a asp-action="Details" asp-route-id="@course.Id" class="sims-action-btn">
+                                        <i class="bi bi-eye"></i> View Details
+                                    </a>
+                                </td>
+                                @if (role == "Admin")
+                                {
+                                    <td class="text-end text-nowrap">
+                                        <div class="sims-action-group">
+                                            <a asp-action="Edit" asp-route-id="@course.Id" class="sims-action-btn">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </a>
+                                            <form asp-action="Delete"
+                                                  asp-route-id="@course.Id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Are you sure you want to delete this course?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="sims-action-btn sims-action-delete">
+                                                    <i class="bi bi-trash3"></i> Delete
+                                                </button>
+                                            </form>
+                                        </div>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div id="courseNoResults" class="sims-empty-state" style="display:none;" role="status">
+            <i class="bi bi-search"></i>
+            <h4>No matching courses</h4>
+            <p class="mb-0">Try another search keyword.</p>
+        </div>
+    </div>
+</section>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const searchInput = document.getElementById("courseSearch");
+        const resetButton = document.getElementById("courseReset");
+        const table = document.getElementById("courseTable");
+        const visibleCount = document.getElementById("courseVisibleCount");
+        const noResults = document.getElementById("courseNoResults");
+
+        if (!searchInput || !resetButton || !table || !visibleCount || !noResults) {
+            return;
+        }
+
+        const rows = Array.from(table.querySelectorAll("tbody tr.course-row"));
+
+        function filterCourses() {
+            const keyword = searchInput.value.trim().toLowerCase();
+            let visible = 0;
+
+            rows.forEach(function (row) {
+                const matches = row.textContent.toLowerCase().includes(keyword);
+                row.style.display = matches ? "" : "none";
+                if (matches) visible++;
+            });
+
+            visibleCount.textContent = visible.toString();
+            noResults.style.display = rows.length > 0 && visible === 0 ? "block" : "none";
+            table.style.display = rows.length > 0 && visible === 0 ? "none" : "table";
+        }
+
+        searchInput.addEventListener("input", filterCourses);
+
+        resetButton.addEventListener("click", function () {
+            searchInput.value = "";
+            filterCourses();
+            searchInput.focus();
+        });
+    });
+</script>

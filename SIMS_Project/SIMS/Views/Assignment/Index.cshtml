@@ -1,0 +1,205 @@
+@model List<SIMS.Models.Assignment>
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Assignments";
+    var role = ViewBag.Role as string ?? "";
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+    int? selectedClassId = ViewBag.SelectedClassId as int?;
+    var submissions = ViewBag.Submissions as List<AssignmentSubmission> ?? new List<AssignmentSubmission>();
+    var studentCode = ViewBag.StudentCode as string ?? "";
+    var assignments = Model ?? new List<Assignment>();
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ASSIGNMENTS</div>
+        <h1 class="sims-page-title">
+            @(role == "Student" ? "My Assignments & Deadlines" : "Assignments & PDF Submissions")
+        </h1>
+        <p class="sims-page-subtitle">
+            @(role == "Student"
+                ? "View assignment deadlines, download instructions, and submit your PDF work."
+                : "Create assignments for your classes and review student PDF submissions.")
+        </p>
+    </div>
+
+    <div class="sims-page-actions">
+        @if (role == "Admin" || role == "Teacher")
+        {
+            <a asp-action="Create" asp-route-classId="@selectedClassId" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Create Assignment
+            </a>
+        }
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="sims-alert sims-alert-success">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="sims-alert sims-alert-danger">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<form asp-action="Index" method="get" class="sims-filter-bar">
+    <div style="min-width: 260px; flex: 1; max-width: 420px;">
+        <select name="classId" class="form-select">
+            <option value="">All Accessible Classes</option>
+            @foreach (var cls in classes)
+            {
+                if (selectedClassId == cls.Id)
+                {
+                    <option value="@cls.Id" selected>@cls.ClassCode - @cls.ClassName</option>
+                }
+                else
+                {
+                    <option value="@cls.Id">@cls.ClassCode - @cls.ClassName</option>
+                }
+            }
+        </select>
+    </div>
+    <div class="d-flex gap-2">
+        <button type="submit" class="btn btn-primary">
+            <i class="bi bi-funnel"></i> Filter
+        </button>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-counterclockwise"></i> Reset
+        </a>
+    </div>
+</form>
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-file-earmark-pdf-fill text-primary"></i> Assignment List</h2>
+        <span class="sims-badge sims-badge-neutral">@assignments.Count assignment(s)</span>
+    </div>
+
+    @if (assignments.Any())
+    {
+        <div class="table-responsive">
+            <table class="sims-table">
+                <thead>
+                    <tr>
+                        <th>Class</th>
+                        <th>Title</th>
+                        <th>Due Date</th>
+                        <th>Attachment</th>
+                        <th>@(role == "Student" ? "My Status" : "Submissions")</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in assignments)
+                    {
+                        var cls = classes.FirstOrDefault(c => c.Id == item.ClassId);
+                        bool isPastDue = DateTime.TryParse(item.DueDate, out var dueDt) && DateTime.Now > dueDt;
+                        var itemSubs = submissions.Where(s => s.AssignmentId == item.Id).ToList();
+                        var mySub = role == "Student"
+                            ? itemSubs.FirstOrDefault(s => string.Equals(s.StudentCode?.Trim(), studentCode.Trim(), StringComparison.OrdinalIgnoreCase))
+                            : null;
+
+                        <tr>
+                            <td><span class="sims-code-badge">@(cls?.ClassCode ?? $"Class #{item.ClassId}")</span></td>
+                            <td>
+                                <div class="fw-bold text-dark">@item.Title</div>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <div class="text-muted small">@item.Description</div>
+                                }
+                            </td>
+                            <td class="text-nowrap">
+                                <span class="sims-badge @(isPastDue ? "sims-badge-danger" : "sims-badge-warning")">
+                                    <i class="bi bi-clock"></i> @item.DueDate
+                                </span>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrWhiteSpace(item.AttachmentPath))
+                                {
+                                    <a asp-action="ViewAttachmentPdf" asp-route-id="@item.Id" target="_blank" class="sims-action-btn">
+                                        <i class="bi bi-file-earmark-pdf"></i> View PDF
+                                    </a>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">None</span>
+                                }
+                            </td>
+                            <td>
+                                @if (role == "Student")
+                                {
+                                    if (mySub != null)
+                                    {
+                                        <div class="d-flex flex-wrap gap-1 align-items-center">
+                                            <span class="sims-badge @(mySub.Status == "Late" ? "sims-badge-warning" : "sims-badge-success")">
+                                                @mySub.Status
+                                            </span>
+                                            @if (!string.IsNullOrWhiteSpace(mySub.Score))
+                                            {
+                                                <span class="sims-badge sims-badge-primary">
+                                                    <i class="bi bi-star-fill"></i> @mySub.Score / 10
+                                                </span>
+                                            }
+                                        </div>
+                                    }
+                                    else
+                                    {
+                                        <span class="sims-badge @(isPastDue ? "sims-badge-danger" : "sims-badge-neutral")">
+                                            @(isPastDue ? "Overdue - Not Submitted" : "Pending Submission")
+                                        </span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="sims-badge sims-badge-info">@itemSubs.Count submitted</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                <div class="sims-action-group">
+                                    <a asp-action="Details" asp-route-id="@item.Id" class="sims-action-btn">
+                                        <i class="bi @(role == "Student" ? "bi-upload" : "bi-eye")"></i>
+                                        @(role == "Student" ? "Submit / View" : "View Submissions")
+                                    </a>
+
+                                    @if (role == "Admin" || role == "Teacher")
+                                    {
+                                        <form asp-action="Delete"
+                                              asp-route-id="@item.Id"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Delete this assignment and its submissions?');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="sims-action-btn sims-action-delete">
+                                                <i class="bi bi-trash3"></i> Delete
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="sims-empty-state">
+            <i class="bi bi-file-earmark-pdf"></i>
+            <h4>No assignments yet</h4>
+            <p class="mb-0">
+                @(role == "Teacher" || role == "Admin"
+                    ? "Click 'Create Assignment' above to post a new assignment for a class."
+                    : "No assignments have been posted for your classes yet.")
+            </p>
+        </div>
+    }
+</div>

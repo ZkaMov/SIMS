@@ -1,0 +1,3 @@
+﻿Id,StudentCode,StudentName,CourseCode,Subject,Semester,AcademicYear,AssignmentScore,MidtermScore,FinalScore
+1,	ST001,	Nguyen Van A,	PRG,	Programming,	Semester 1,	2026-2027,8,7,9
+2,STU120,Vu Duc Thanh,C010,English Communication,	Semester 1,2028-2029,10,8,8

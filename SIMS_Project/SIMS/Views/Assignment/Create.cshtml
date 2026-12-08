@@ -1,0 +1,81 @@
+@model SIMS.Models.Assignment
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Create Assignment";
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / ASSIGNMENTS</div>
+            <h1 class="sims-page-title">Create Assignment</h1>
+            <p class="sims-page-subtitle">Post a new assignment with a deadline and optional PDF instructions for students.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Assignments
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-file-earmark-plus text-primary"></i> Assignment Details</h2>
+        </div>
+
+        <div class="sims-card-body">
+            <form asp-action="Create" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="sims-alert sims-alert-danger"></div>
+
+                <div class="sims-form-grid">
+                    <div>
+                        <label asp-for="ClassId" class="form-label">Class <span class="text-danger">*</span></label>
+                        <select asp-for="ClassId" class="form-select" required>
+                            <option value="">-- Select Class --</option>
+                            @foreach (var cls in classes)
+                            {
+                                <option value="@cls.Id">@cls.ClassCode - @cls.ClassName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="ClassId" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="DueDate" class="form-label">Submission Deadline <span class="text-danger">*</span></label>
+                        <input asp-for="DueDate" type="datetime-local" class="form-control" required />
+                        <span asp-validation-for="DueDate" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label asp-for="Title" class="form-label">Assignment Title <span class="text-danger">*</span></label>
+                        <input asp-for="Title" class="form-control" maxlength="150" required placeholder="e.g. Lab 1: Database Normalization" />
+                        <span asp-validation-for="Title" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label asp-for="Description" class="form-label">Instructions / Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter assignment instructions and requirements..."></textarea>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label for="attachmentFile" class="form-label">Attachment PDF (Optional)</label>
+                        <input id="attachmentFile"
+                               name="attachmentFile"
+                               type="file"
+                               accept=".pdf,application/pdf"
+                               class="form-control" />
+                        <div class="form-text">Only PDF (.pdf) files are supported. Students can view and download this file.</div>
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Publish Assignment
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

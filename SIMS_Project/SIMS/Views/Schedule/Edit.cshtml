@@ -1,0 +1,142 @@
+@model SIMS.Models.ClassSchedule
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Edit Class Schedule";
+    var courses = ViewBag.Courses as List<Course> ?? new List<Course>();
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+    var teachers = ViewBag.Teachers as List<User> ?? new List<User>();
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / SCHEDULE</div>
+            <h1 class="sims-page-title">Edit Class Schedule</h1>
+            <p class="sims-page-subtitle">Update the selected class schedule information.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Schedule
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-pencil-square text-primary"></i> Schedule Details</h2>
+        </div>
+
+        <div class="sims-card-body">
+            <form asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="sims-alert sims-alert-danger"></div>
+
+                <div class="sims-form-grid">
+                    <div>
+                        <label asp-for="CourseCode" class="form-label">Course Code <span class="text-danger">*</span></label>
+                        <input asp-for="CourseCode" list="courseCodeOptions" class="form-control" />
+                        <datalist id="courseCodeOptions">
+                            @foreach (var course in courses)
+                            {
+                                <option value="@course.CourseCode">@course.CourseName</option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="CourseCode" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Subject" class="form-label">Subject <span class="text-danger">*</span></label>
+                        <input asp-for="Subject" class="form-control" />
+                        <span asp-validation-for="Subject" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="ClassName" class="form-label">Class Name <span class="text-danger">*</span></label>
+                        <input asp-for="ClassName" list="classNameOptions" class="form-control" />
+                        <datalist id="classNameOptions">
+                            @foreach (var cls in classes)
+                            {
+                                <option value="@cls.ClassCode">@cls.ClassName (@cls.Semester - @cls.AcademicYear)</option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="ClassName" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Lecturer" class="form-label">Lecturer <span class="text-danger">*</span></label>
+                        <input asp-for="Lecturer" list="lecturerOptions" class="form-control" />
+                        <datalist id="lecturerOptions">
+                            @foreach (var teacher in teachers)
+                            {
+                                <option value="@teacher.Username"></option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="Lecturer" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Room" class="form-label">Classroom <span class="text-danger">*</span></label>
+                        <input asp-for="Room" class="form-control" />
+                        <span asp-validation-for="Room" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="StudyDate" class="form-label">Study Date <span class="text-danger">*</span></label>
+                        <input asp-for="StudyDate" type="date" class="form-control" />
+                        <span asp-validation-for="StudyDate" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="StartTime" class="form-label">Start Time <span class="text-danger">*</span></label>
+                        <input asp-for="StartTime" type="time" class="form-control" />
+                        <span asp-validation-for="StartTime" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="EndTime" class="form-label">End Time <span class="text-danger">*</span></label>
+                        <input asp-for="EndTime" type="time" class="form-control" />
+                        <span asp-validation-for="EndTime" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Semester" class="form-label">Semester <span class="text-danger">*</span></label>
+                        <select asp-for="Semester" class="form-select">
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                        </select>
+                        <span asp-validation-for="Semester" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="AcademicYear" class="form-label">Academic Year <span class="text-danger">*</span></label>
+                        <input asp-for="AcademicYear" class="form-control" />
+                        <span asp-validation-for="AcademicYear" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <div class="form-check mt-1">
+                            <input asp-for="RestrictToAssigned" class="form-check-input" />
+                            <label asp-for="RestrictToAssigned" class="form-check-label fw-semibold">
+                                Restrict to explicitly assigned students only (students must be granted permission in Schedule Permissions)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Update Schedule
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}

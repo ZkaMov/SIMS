@@ -1,0 +1,379 @@
+@model List<SIMS.Models.ClassSchedule>
+@using SIMS.Models
+@using System.Text.Json
+
+@{
+    var classRoom = ViewBag.ClassRoom as ClassRoom;
+    var course = ViewBag.Course as Course;
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+    var role = ViewBag.Role as string ?? "";
+    var schedules = Model ?? new List<ClassSchedule>();
+
+    ViewData["Title"] = $"Timetable - {classRoom?.ClassCode}";
+
+    var calendarEvents = schedules.Select(s => new
+    {
+        id = s.Id,
+        subject = s.Subject,
+        courseCode = s.CourseCode,
+        className = s.ClassName,
+        lecturer = s.Lecturer,
+        room = s.Room,
+        studyDate = s.StudyDate,
+        startTime = s.StartTime,
+        endTime = s.EndTime
+    });
+    var eventsJson = JsonSerializer.Serialize(calendarEvents);
+}
+
+<style>
+    .sched-view-toggle {
+        display: inline-flex;
+        background: var(--sims-surface-subtle);
+        border: 1px solid var(--sims-border);
+        border-radius: 10px;
+        padding: 3px;
+        gap: 3px;
+    }
+
+    .sched-toggle-btn {
+        border: none;
+        background: transparent;
+        color: var(--sims-muted);
+        font-size: 12.5px;
+        font-weight: 700;
+        padding: 6px 14px;
+        border-radius: 8px;
+        cursor: pointer;
+    }
+
+    .sched-toggle-btn.active {
+        background: var(--sims-primary);
+        color: #fff;
+    }
+
+    .sched-grid-wrap {
+        overflow-x: auto;
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 14px;
+        background: #fff;
+    }
+
+    .sched-grid-table {
+        width: 100%;
+        min-width: 720px;
+        border-collapse: collapse;
+        table-layout: fixed;
+    }
+
+    .sched-grid-table thead th {
+        padding: 12px 10px;
+        text-align: center;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--sims-text-secondary);
+        background: var(--sims-surface-subtle);
+        border-bottom: 1px solid var(--sims-border);
+        border-right: 1px solid var(--sims-border-soft);
+    }
+
+    .sched-grid-table thead th:first-child {
+        width: 82px;
+        text-align: right;
+        padding-right: 12px;
+        color: var(--sims-muted);
+    }
+
+    .sched-grid-table tbody td {
+        height: 68px;
+        vertical-align: top;
+        padding: 4px;
+        border-bottom: 1px solid var(--sims-border-soft);
+        border-right: 1px solid var(--sims-border-soft);
+        background: #fff;
+    }
+
+    .sched-grid-table tbody td.sched-time-col {
+        text-align: right;
+        padding: 8px 12px 4px 4px;
+        font-size: 11.5px;
+        font-weight: 600;
+        color: var(--sims-muted);
+        background: var(--sims-surface-subtle);
+    }
+
+    .sched-event {
+        border-radius: 9px;
+        padding: 7px 9px;
+        margin-bottom: 4px;
+        font-size: 11.5px;
+        line-height: 1.35;
+        border-left: 3px solid;
+    }
+
+    .sched-event-sky { background: #e0f2fe; border-color: #0284c7; color: #0c4a6e; }
+    .sched-event-amber { background: #fef9c3; border-color: #ca8a04; color: #713f12; }
+    .sched-event-violet { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+    .sched-event-rose { background: #fce7f3; border-color: #db2777; color: #831843; }
+
+    .sched-event-time { font-size: 10.5px; font-weight: 700; opacity: 0.85; margin-bottom: 2px; }
+    .sched-event-title { font-weight: 800; font-size: 12px; }
+    .sched-event-meta { font-size: 11px; opacity: 0.85; margin-top: 2px; }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / SCHEDULE / CLASS TIMETABLE</div>
+        <h1 class="sims-page-title">Timetable: @classRoom?.ClassCode - @classRoom?.ClassName</h1>
+        <p class="sims-page-subtitle">
+            Course: <strong>@(course != null ? $"{course.CourseCode} - {course.CourseName}" : "N/A")</strong> ·
+            Teacher: <strong>@classRoom?.TeacherUsername</strong> ·
+            @classRoom?.Semester (@classRoom?.AcademicYear)
+        </p>
+    </div>
+
+    <div class="sims-page-actions">
+        <a asp-controller="Class" asp-action="Details" asp-route-id="@classRoom?.Id" class="btn btn-outline-primary">
+            <i class="bi bi-easel2"></i> Class Details
+        </a>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> All Schedules
+        </a>
+    </div>
+</div>
+
+@if (classes.Count > 1)
+{
+    <div class="sims-filter-bar">
+        <div class="fw-semibold text-dark">
+            <i class="bi bi-funnel text-primary"></i> Switch Class Timetable:
+        </div>
+        <div style="min-width: 260px; flex: 1; max-width: 420px;">
+            <select class="form-select" onchange="if (this.value) window.location.href = '/Schedule/ClassSchedule/' + this.value;">
+                @foreach (var cls in classes)
+                {
+                    if (cls.Id == classRoom?.Id)
+                    {
+                        <option value="@cls.Id" selected>@cls.ClassCode - @cls.ClassName</option>
+                    }
+                    else
+                    {
+                        <option value="@cls.Id">@cls.ClassCode - @cls.ClassName</option>
+                    }
+                }
+            </select>
+        </div>
+    </div>
+}
+
+<section class="sims-stats-grid sims-stats-grid-3">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-calendar3"></i></div>
+        <div>
+            <div class="sims-stat-value">@schedules.Count</div>
+            <div class="sims-stat-label">Scheduled Sessions</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon purple"><i class="bi bi-person-video3"></i></div>
+        <div>
+            <div class="sims-stat-value" style="font-size:18px;">@classRoom?.TeacherUsername</div>
+            <div class="sims-stat-label">Assigned Lecturer</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-geo-alt-fill"></i></div>
+        <div>
+            <div class="sims-stat-value" style="font-size:18px;">@classRoom?.Semester</div>
+            <div class="sims-stat-label">@classRoom?.AcademicYear</div>
+        </div>
+    </div>
+</section>
+
+<div class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-calendar-week text-primary"></i> Class Weekly Timetable</h2>
+        <div class="d-flex align-items-center flex-wrap gap-2">
+            <span id="calRangeLabel" class="fw-bold text-dark small"></span>
+            <div class="d-flex align-items-center gap-1">
+                <button type="button" id="calPrevBtn" class="btn btn-sm btn-secondary"><i class="bi bi-chevron-left"></i></button>
+                <button type="button" id="calTodayBtn" class="btn btn-sm btn-secondary">Today</button>
+                <button type="button" id="calNextBtn" class="btn btn-sm btn-secondary"><i class="bi bi-chevron-right"></i></button>
+            </div>
+            <div class="sched-view-toggle">
+                <button type="button" class="sched-toggle-btn active" data-mode="week">Work Week</button>
+                <button type="button" class="sched-toggle-btn" data-mode="day">Day</button>
+            </div>
+        </div>
+    </div>
+    <div class="sims-card-body p-3">
+        <div class="sched-grid-wrap">
+            <table class="sched-grid-table">
+                <thead id="schedGridHead"></thead>
+                <tbody id="schedGridBody"></tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (schedules.Any())
+{
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-table text-primary"></i> Session Details</h2>
+        </div>
+        <div class="table-responsive">
+            <table class="sims-table">
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Time</th>
+                        <th>Subject</th>
+                        <th>Room</th>
+                        <th>Lecturer</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in schedules)
+                    {
+                        <tr>
+                            <td class="fw-semibold text-dark">@item.StudyDate</td>
+                            <td><span class="sims-badge sims-badge-info">@item.StartTime - @item.EndTime</span></td>
+                            <td>@item.Subject</td>
+                            <td><i class="bi bi-geo-alt text-muted"></i> @item.Room</td>
+                            <td>@item.Lecturer</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<script>
+    (function () {
+        const events = @Html.Raw(eventsJson);
+        const palette = ["sched-event-sky", "sched-event-amber", "sched-event-violet", "sched-event-rose"];
+        const hours = [7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17];
+
+        function parseIsoDate(str) {
+            if (!str) return null;
+            const parts = str.split("-");
+            if (parts.length !== 3) return null;
+            return new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+        }
+
+        function toIso(date) {
+            const y = date.getFullYear();
+            const m = String(date.getMonth() + 1).padStart(2, "0");
+            const d = String(date.getDate()).padStart(2, "0");
+            return `${y}-${m}-${d}`;
+        }
+
+        function getMonday(date) {
+            const d = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+            const day = d.getDay();
+            const diff = day === 0 ? -6 : 1 - day;
+            d.setDate(d.getDate() + diff);
+            return d;
+        }
+
+        function formatHour(h) {
+            const ampm = h >= 12 ? "PM" : "AM";
+            const hr = h > 12 ? h - 12 : h;
+            return `${hr}:00 ${ampm}`;
+        }
+
+        let initialDate = new Date();
+        if (events.length > 0) {
+            const first = parseIsoDate(events[0].studyDate);
+            if (first) initialDate = first;
+        }
+
+        let currentAnchor = initialDate;
+        let mode = "week";
+
+        const headEl = document.getElementById("schedGridHead");
+        const bodyEl = document.getElementById("schedGridBody");
+        const rangeEl = document.getElementById("calRangeLabel");
+
+        function renderCalendar() {
+            const days = [];
+            if (mode === "week") {
+                const mon = getMonday(currentAnchor);
+                for (let i = 0; i < 6; i++) {
+                    const d = new Date(mon);
+                    d.setDate(mon.getDate() + i);
+                    days.push(d);
+                }
+                const last = days[days.length - 1];
+                rangeEl.textContent = `${mon.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${last.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}`;
+            } else {
+                days.push(new Date(currentAnchor.getFullYear(), currentAnchor.getMonth(), currentAnchor.getDate()));
+                rangeEl.textContent = currentAnchor.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric", year: "numeric" });
+            }
+
+            let headHtml = "<tr><th>Time</th>";
+            days.forEach(d => {
+                headHtml += `<th>${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric" })}</th>`;
+            });
+            headHtml += "</tr>";
+            headEl.innerHTML = headHtml;
+
+            let bodyHtml = "";
+            hours.forEach(h => {
+                bodyHtml += `<tr><td class="sched-time-col">${formatHour(h)}</td>`;
+                days.forEach(d => {
+                    const iso = toIso(d);
+                    const cellEvents = events.filter(ev => {
+                        if (ev.studyDate !== iso || !ev.startTime) return false;
+                        const evHour = parseInt(ev.startTime.split(":")[0], 10);
+                        return evHour === h;
+                    });
+
+                    let cellHtml = "";
+                    cellEvents.forEach((ev, idx) => {
+                        const colorCls = palette[(ev.id + idx) % palette.length];
+                        cellHtml += `
+                            <div class="sched-event ${colorCls}">
+                                <div class="sched-event-time">${ev.startTime} – ${ev.endTime}</div>
+                                <div class="sched-event-title">${ev.className} · ${ev.subject}</div>
+                                <div class="sched-event-meta">${ev.room} · ${ev.lecturer}</div>
+                            </div>`;
+                    });
+                    bodyHtml += `<td>${cellHtml}</td>`;
+                });
+                bodyHtml += "</tr>";
+            });
+            bodyEl.innerHTML = bodyHtml;
+        }
+
+        document.querySelectorAll(".sched-toggle-btn").forEach(btn => {
+            btn.addEventListener("click", function () {
+                document.querySelectorAll(".sched-toggle-btn").forEach(b => b.classList.remove("active"));
+                this.classList.add("active");
+                mode = this.dataset.mode;
+                renderCalendar();
+            });
+        });
+
+        document.getElementById("calPrevBtn").addEventListener("click", function () {
+            currentAnchor.setDate(currentAnchor.getDate() - (mode === "week" ? 7 : 1));
+            renderCalendar();
+        });
+
+        document.getElementById("calNextBtn").addEventListener("click", function () {
+            currentAnchor.setDate(currentAnchor.getDate() + (mode === "week" ? 7 : 1));
+            renderCalendar();
+        });
+
+        document.getElementById("calTodayBtn").addEventListener("click", function () {
+            currentAnchor = initialDate;
+            renderCalendar();
+        });
+
+        renderCalendar();
+    })();
+</script>

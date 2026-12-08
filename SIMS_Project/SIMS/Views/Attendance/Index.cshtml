@@ -1,0 +1,191 @@
+@model IEnumerable<SIMS.Models.Attendance>
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Attendance Management";
+
+    string role = ViewBag.Role as string ?? "";
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+
+    int total = Model.Count();
+    int present = Model.Count(x => x.Status == "Present" || x.Status == "Late");
+    int absent = Model.Count(x => x.Status == "Absent" || x.Status == "Excused");
+    int makeup = Model.Count(x => x.IsMakeup);
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ATTENDANCE</div>
+        <h1 class="sims-page-title">Attendance Management</h1>
+        <p class="sims-page-subtitle">Monitor attendance records and manage student participation.</p>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="sims-alert sims-alert-success">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="sims-alert sims-alert-danger">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<section class="sims-stats-grid">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-journal-check"></i></div>
+        <div>
+            <div class="sims-stat-value">@total</div>
+            <div class="sims-stat-label">Total Records</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@present</div>
+            <div class="sims-stat-label">Present / Late</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon danger"><i class="bi bi-x-circle-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@absent</div>
+            <div class="sims-stat-label">Absent / Excused</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon warning"><i class="bi bi-arrow-repeat"></i></div>
+        <div>
+            <div class="sims-stat-value">@makeup</div>
+            <div class="sims-stat-label">Makeup Records</div>
+        </div>
+    </div>
+</section>
+
+@if (role != "Student")
+{
+    <form asp-action="Index" method="get" class="sims-filter-bar">
+        <div style="min-width: 260px; flex: 1; max-width: 420px;">
+            <select name="classId" class="form-select">
+                <option value="">All Classes</option>
+                @foreach (var item in classes)
+                {
+                    if (ViewBag.ClassId != null && (int)ViewBag.ClassId == item.Id)
+                    {
+                        <option value="@item.Id" selected>@item.ClassCode - @item.ClassName</option>
+                    }
+                    else
+                    {
+                        <option value="@item.Id">@item.ClassCode - @item.ClassName</option>
+                    }
+                }
+            </select>
+        </div>
+
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-funnel"></i> Filter
+            </button>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </a>
+        </div>
+    </form>
+}
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-table text-primary"></i> Attendance Records</h2>
+        <span class="sims-badge sims-badge-neutral">@total record(s)</span>
+    </div>
+
+    <div class="table-responsive">
+        <table class="sims-table">
+            <thead>
+                <tr>
+                    <th>Class</th>
+                    <th>Student Code</th>
+                    <th>Study Date</th>
+                    <th>Status</th>
+                    <th>Recorded By</th>
+                    <th>Makeup</th>
+                    @if (role == "Admin" || role == "Staff")
+                    {
+                        <th class="text-end">Action</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    var classItem = classes.FirstOrDefault(x => x.Id == item.ClassId);
+                    string badgeClass = item.Status switch
+                    {
+                        "Present" => "sims-badge-success",
+                        "Late" => "sims-badge-warning",
+                        "Excused" => "sims-badge-info",
+                        _ => "sims-badge-danger"
+                    };
+
+                    <tr>
+                        <td><span class="sims-code-badge">@(classItem?.ClassCode ?? "Unknown")</span></td>
+                        <td class="fw-semibold text-dark">@item.StudentCode</td>
+                        <td>@item.StudyDate</td>
+                        <td><span class="sims-badge @badgeClass">@item.Status</span></td>
+                        <td>@item.RecordedBy</td>
+                        <td>
+                            @if (item.IsMakeup)
+                            {
+                                <span class="sims-badge @(item.IsApproved ? "sims-badge-success" : "sims-badge-warning")">
+                                    @(item.IsApproved ? "Approved" : "Pending")
+                                </span>
+                            }
+                            else
+                            {
+                                <span class="text-muted">-</span>
+                            }
+                        </td>
+
+                        @if (role == "Admin" || role == "Staff")
+                        {
+                            <td class="text-end">
+                                @if (item.IsMakeup && !item.IsApproved)
+                                {
+                                    <form asp-action="ApproveMakeup" method="post" class="d-inline">
+                                        @Html.AntiForgeryToken()
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="sims-action-btn sims-action-success">
+                                            <i class="bi bi-check-lg"></i> Approve
+                                        </button>
+                                    </form>
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="@(role == "Admin" || role == "Staff" ? 7 : 6)">
+                            <div class="sims-empty-state">
+                                <i class="bi bi-calendar2-check"></i>
+                                <h4>No attendance records found</h4>
+                                <p class="mb-0">Records will appear here once attendance is marked.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

@@ -1,0 +1,214 @@
+@using Microsoft.AspNetCore.Http
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - SIMS</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/SIMS.styles.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var username = Context.Session.GetString("Username");
+        var role = Context.Session.GetString("Role");
+        var isLoggedIn = !string.IsNullOrEmpty(username);
+        var avatarLetter = isLoggedIn ? username!.Substring(0, 1).ToUpperInvariant() : "S";
+
+        var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+        var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    }
+
+    <header class="sims-header">
+        <nav class="sims-navbar">
+            <a class="sims-brand" asp-controller="Home" asp-action="Index">
+                <span class="sims-brand-icon">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </span>
+                <span>
+                    SIMS
+                    <span class="sims-brand-caption">Student Management</span>
+                </span>
+            </a>
+
+            <button class="sims-toggler"
+                    type="button"
+                    id="simsNavToggle"
+                    aria-controls="simsNavContent"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+                <i class="bi bi-list"></i>
+            </button>
+
+            <div class="sims-nav-collapse" id="simsNavContent">
+                <ul class="sims-nav-links">
+                    @if (isLoggedIn)
+                    {
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Home" ? "active" : "")"
+                               asp-controller="Home"
+                               asp-action="Index">
+                                <i class="bi bi-grid-1x2-fill sims-nav-icon"></i>
+                                Dashboard
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Student" && currentAction != "Create" ? "active" : "")"
+                               asp-controller="Student"
+                               asp-action="Index">
+                                <i class="bi bi-people-fill sims-nav-icon"></i>
+                                @(role == "Teacher" ? "My Students" : role == "Student" ? "My Profile" : "Students")
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Course" && currentAction != "Create" ? "active" : "")"
+                               asp-controller="Course"
+                               asp-action="Index">
+                                <i class="bi bi-book-half sims-nav-icon"></i>
+                                @(role == "Student" ? "My Courses" : "Courses")
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Class" ? "active" : "")"
+                               asp-controller="Class"
+                               asp-action="Index">
+                                <i class="bi bi-easel2-fill sims-nav-icon"></i>
+                                @(role == "Student" || role == "Teacher" ? "My Classes" : "Classes")
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Schedule" ? "active" : "")"
+                               asp-controller="Schedule"
+                               asp-action="Index">
+                                <i class="bi bi-calendar3 sims-nav-icon"></i>
+                                Schedule
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Attendance" ? "active" : "")"
+                               asp-controller="Attendance"
+                               asp-action="Index">
+                                <i class="bi bi-check2-square sims-nav-icon"></i>
+                                Attendance
+                            </a>
+                        </li>
+
+                        <li>
+                            <a class="sims-nav-link @(currentController == "Assignment" ? "active" : "")"
+                               asp-controller="Assignment"
+                               asp-action="Index">
+                                <i class="bi bi-file-earmark-pdf-fill sims-nav-icon"></i>
+                                Assignments
+                            </a>
+                        </li>
+
+                        @if (role != "Teacher")
+                        {
+                            <li>
+                                <a class="sims-nav-link @(currentController == "Grade" ? "active" : "")"
+                                   asp-controller="Grade"
+                                   asp-action="Index">
+                                    <i class="bi bi-award-fill sims-nav-icon"></i>
+                                    Grades
+                                </a>
+                            </li>
+                        }
+                    }
+                </ul>
+
+                <ul class="sims-nav-account">
+                    @if (isLoggedIn)
+                    {
+                        <li class="sims-account">
+                            <a asp-controller="Account"
+                               asp-action="Profile"
+                               class="sims-account-link"
+                               title="View Profile">
+                                <div class="sims-avatar">@avatarLetter</div>
+                                <div>
+                                    <div class="sims-account-name">@username</div>
+                                    <span class="sims-account-role">@role</span>
+                                </div>
+                            </a>
+                        </li>
+
+                        <li>
+                            <form asp-controller="Account"
+                                  asp-action="LogoutPost"
+                                  method="post"
+                                  class="sims-logout-form">
+                                @Html.AntiForgeryToken()
+
+                                <button type="submit" class="sims-logout-btn">
+                                    <i class="bi bi-box-arrow-right"></i>
+                                    Logout
+                                </button>
+                            </form>
+                        </li>
+                    }
+                    else
+                    {
+                        <li>
+                            <a class="sims-login-btn"
+                               asp-controller="Account"
+                               asp-action="Login">
+                                <i class="bi bi-box-arrow-in-right"></i>
+                                Sign in
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </div>
+        </nav>
+    </header>
+
+    <main role="main" class="sims-main">
+        @RenderBody()
+    </main>
+
+    <footer class="sims-footer">
+        <div class="sims-footer-inner">
+            <div>
+                <span class="sims-footer-brand">SIMS</span>
+                <span> · Student Information Management System</span>
+            </div>
+            <div>© 2026 SIMS University. All rights reserved.</div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const toggleButton = document.getElementById("simsNavToggle");
+            const navContent = document.getElementById("simsNavContent");
+
+            if (toggleButton && navContent) {
+                toggleButton.addEventListener("click", function () {
+                    const isExpanded = navContent.classList.toggle("show");
+                    toggleButton.setAttribute("aria-expanded", isExpanded ? "true" : "false");
+                    toggleButton.innerHTML = isExpanded
+                        ? '<i class="bi bi-x-lg"></i>'
+                        : '<i class="bi bi-list"></i>';
+                });
+            }
+        });
+    </script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

@@ -1,0 +1,112 @@
+@model IEnumerable<SIMS.Models.AttendanceSummary>
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Attendance Summary";
+    string role = ViewBag.Role as string ?? "";
+    var classItem = ViewBag.Class as ClassRoom;
+
+    int totalStudents = Model.Count();
+    int failedStudents = Model.Count(x => x.IsAttendanceFailed);
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ATTENDANCE / SUMMARY</div>
+        <h1 class="sims-page-title">Attendance Summary</h1>
+        <p class="sims-page-subtitle">
+            Class: <strong>@classItem?.ClassCode - @classItem?.ClassName</strong> · Requirement: Maximum 20% absence.
+        </p>
+    </div>
+    <a asp-controller="Class" asp-action="Details" asp-route-id="@classItem?.Id" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Class
+    </a>
+</div>
+
+<section class="sims-stats-grid sims-stats-grid-3">
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon primary"><i class="bi bi-people-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@totalStudents</div>
+            <div class="sims-stat-label">Total Students</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon success"><i class="bi bi-check-circle-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@(totalStudents - failedStudents)</div>
+            <div class="sims-stat-label">Attendance Passed</div>
+        </div>
+    </div>
+
+    <div class="sims-stat-card">
+        <div class="sims-stat-icon danger"><i class="bi bi-exclamation-triangle-fill"></i></div>
+        <div>
+            <div class="sims-stat-value">@failedStudents</div>
+            <div class="sims-stat-label">Attendance Failed</div>
+        </div>
+    </div>
+</section>
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-bar-chart-fill text-primary"></i> Student Attendance Results</h2>
+    </div>
+
+    <div class="table-responsive">
+        <table class="sims-table">
+            <thead>
+                <tr>
+                    <th>Student Code</th>
+                    <th>Total Sessions</th>
+                    <th>Present / Late</th>
+                    <th>Absences</th>
+                    <th>Approved Makeup</th>
+                    <th>Absence Rate</th>
+                    <th>Attendance Result</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model)
+                {
+                    <tr>
+                        <td><span class="sims-code-badge">@item.StudentCode</span></td>
+                        <td>@item.TotalSessions</td>
+                        <td>@item.PresentSessions</td>
+                        <td>@item.AbsentSessions</td>
+                        <td>@item.MakeupSessions</td>
+                        <td class="fw-semibold">@item.AbsencePercentage.ToString("0.##")%</td>
+                        <td>
+                            @if (item.IsAttendanceFailed)
+                            {
+                                <span class="sims-badge sims-badge-danger">Failed</span>
+                            }
+                            else if (item.TotalSessions == 0)
+                            {
+                                <span class="sims-badge sims-badge-neutral">No schedule</span>
+                            }
+                            else
+                            {
+                                <span class="sims-badge sims-badge-success">Passed</span>
+                            }
+                        </td>
+                    </tr>
+                }
+
+                @if (!Model.Any())
+                {
+                    <tr>
+                        <td colspan="7">
+                            <div class="sims-empty-state">
+                                <i class="bi bi-bar-chart"></i>
+                                <h4>No attendance data</h4>
+                                <p class="mb-0">No student attendance data found for this class.</p>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

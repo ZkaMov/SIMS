@@ -1,0 +1,148 @@
+@model List<SIMS.Models.Grade>
+
+@{
+    ViewData["Title"] = "Student Grades";
+    var role = ViewBag.Role as string ?? "";
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / GRADES</div>
+        <h1 class="sims-page-title">Student Grades</h1>
+        <p class="sims-page-subtitle">Manage and monitor student academic performance.</p>
+    </div>
+
+    <div class="sims-page-actions">
+        @if (role == "Admin" || role == "Staff")
+        {
+            <a asp-controller="Grade" asp-action="Create" class="btn btn-primary">
+                <i class="bi bi-plus-lg"></i> Add Grade
+            </a>
+        }
+    </div>
+</div>
+
+@if (role == "Admin" || role == "Staff")
+{
+    <form asp-action="Index" method="get" class="sims-filter-bar">
+        <div class="sims-search-wrap">
+            <i class="bi bi-search"></i>
+            <input type="text"
+                   name="search"
+                   value="@ViewBag.Search"
+                   class="form-control"
+                   placeholder="Search student, code or subject..." />
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary">
+                <i class="bi bi-search"></i> Search
+            </button>
+            <a asp-action="Index" class="btn btn-secondary">
+                <i class="bi bi-arrow-counterclockwise"></i> Reset
+            </a>
+        </div>
+    </form>
+}
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-award-fill text-primary"></i> Grade Records</h2>
+        <span class="sims-badge sims-badge-neutral">@(Model?.Count ?? 0) record(s)</span>
+    </div>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="table-responsive">
+            <table class="sims-table">
+                <thead>
+                    <tr>
+                        <th>Student Code</th>
+                        <th>Student Name</th>
+                        <th>Subject</th>
+                        <th>Semester</th>
+                        <th>Assignment</th>
+                        <th>Exam</th>
+                        <th>Final</th>
+                        <th>Total</th>
+                        <th>Result</th>
+                        <th>Result Details</th>
+                        @if (role == "Admin" || role == "Staff")
+                        {
+                            <th class="text-end">Actions</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var grade in Model)
+                    {
+                        <tr>
+                            <td><span class="sims-code-badge">@grade.StudentCode</span></td>
+                            <td class="fw-semibold text-dark">@grade.StudentName</td>
+                            <td>@grade.Subject</td>
+                            <td><span class="sims-badge sims-badge-primary">@grade.Semester</span></td>
+                            <td>@grade.AssignmentGrade.ToString("0.00")</td>
+                            <td>@grade.ExamGrade.ToString("0.00")</td>
+                            <td>@grade.FinalGrade.ToString("0.00")</td>
+                            <td class="fw-bold text-primary">@grade.TotalScore.ToString("0.00")</td>
+                            <td>
+                                @if (grade.Result == "Pass")
+                                {
+                                    <span class="sims-badge sims-badge-success">Pass</span>
+                                }
+                                else
+                                {
+                                    <span class="sims-badge sims-badge-danger">Fail</span>
+                                }
+                            </td>
+                            <td>
+                                @if (grade.TotalScore < 5)
+                                {
+                                    <span class="sims-badge sims-badge-danger">Low Academic Score</span>
+                                }
+                                else if (grade.Result == "Fail")
+                                {
+                                    <span class="sims-badge sims-badge-warning">Attendance Exceeded 20%</span>
+                                }
+                                else
+                                {
+                                    <span class="sims-badge sims-badge-success">Passed All Requirements</span>
+                                }
+                            </td>
+                            @if (role == "Admin" || role == "Staff")
+                            {
+                                <td class="text-end text-nowrap">
+                                    <div class="sims-action-group">
+                                        <a asp-action="Edit" asp-route-id="@grade.Id" class="sims-action-btn">
+                                            <i class="bi bi-pencil-square"></i> Edit
+                                        </a>
+                                        @if (role == "Admin")
+                                        {
+                                            <form asp-action="Delete"
+                                                  asp-route-id="@grade.Id"
+                                                  method="post"
+                                                  class="d-inline"
+                                                  onsubmit="return confirm('Delete this grade?');">
+                                                @Html.AntiForgeryToken()
+                                                <button type="submit" class="sims-action-btn sims-action-delete">
+                                                    <i class="bi bi-trash3"></i> Delete
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            }
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="sims-empty-state">
+            <i class="bi bi-award"></i>
+            <h4>No grade records found</h4>
+            <p class="mb-0">Grade records will appear here after they have been added.</p>
+        </div>
+    }
+</div>

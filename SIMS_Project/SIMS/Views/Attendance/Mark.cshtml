@@ -1,0 +1,95 @@
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Mark Attendance";
+
+    var classItem = ViewBag.Class as ClassRoom;
+    var students = ViewBag.Students;
+    string studyDate = ViewBag.StudyDate as string ?? "";
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ATTENDANCE / MARK</div>
+        <h1 class="sims-page-title">Mark Attendance</h1>
+        <p class="sims-page-subtitle">
+            Class: <strong>@classItem?.ClassCode - @classItem?.ClassName</strong> · Study Date: <strong>@studyDate</strong>
+        </p>
+    </div>
+    <a asp-action="Index" asp-route-classId="@classItem?.Id" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Attendance
+    </a>
+</div>
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-check2-square text-primary"></i> Student Attendance List</h2>
+        <span class="sims-code-badge">@studyDate</span>
+    </div>
+
+    <div class="sims-card-body">
+        <form asp-controller="Attendance" asp-action="Save" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="classId" value="@classItem?.Id" />
+            <input type="hidden" name="studyDate" value="@studyDate" />
+
+            <div class="table-responsive">
+                <table class="sims-table">
+                    <thead>
+                        <tr>
+                            <th>Student Code</th>
+                            <th>Full Name</th>
+                            <th style="min-width: 170px;">Attendance Status</th>
+                            <th style="min-width: 240px;">Note</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var row in students)
+                        {
+                            var student = row.Student;
+                            var enrollment = row.Enrollment;
+                            var attendance = row.Attendance;
+
+                            if (student == null)
+                            {
+                                continue;
+                            }
+
+                            <tr>
+                                <td>
+                                    <span class="sims-code-badge">@student.StudentCode</span>
+                                    <input type="hidden" name="studentCodes" value="@student.StudentCode" />
+                                </td>
+                                <td class="fw-semibold text-dark">@student.FullName</td>
+                                <td>
+                                    <select name="statuses" class="form-select">
+                                        <option value="Present" selected="@(attendance?.Status == "Present" || attendance == null)">Present</option>
+                                        <option value="Absent" selected="@(attendance?.Status == "Absent")">Absent</option>
+                                        <option value="Late" selected="@(attendance?.Status == "Late")">Late</option>
+                                        <option value="Excused" selected="@(attendance?.Status == "Excused")">Excused</option>
+                                    </select>
+                                </td>
+                                <td>
+                                    <input type="text"
+                                           name="notes"
+                                           value="@attendance?.Note"
+                                           class="form-control"
+                                           placeholder="Optional note" />
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sims-form-actions">
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-check-lg"></i> Save Attendance
+                </button>
+                <a asp-action="Index" asp-route-classId="@classItem?.Id" class="btn btn-secondary">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</div>

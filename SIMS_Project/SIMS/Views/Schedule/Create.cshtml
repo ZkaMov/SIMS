@@ -1,0 +1,212 @@
+@model SIMS.Models.ClassSchedule
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Add Class Schedule";
+    var courses = ViewBag.Courses as List<Course> ?? new List<Course>();
+    var classes = ViewBag.Classes as List<ClassRoom> ?? new List<ClassRoom>();
+    var teachers = ViewBag.Teachers as List<User> ?? new List<User>();
+    var majors = ViewBag.Majors as List<string> ?? new List<string>();
+    var classMajors = ViewBag.ClassMajors as Dictionary<string, string> ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / SCHEDULE</div>
+            <h1 class="sims-page-title">Add Class Schedule</h1>
+            <p class="sims-page-subtitle">Enter the information below to create a new class schedule.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Schedule
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-calendar-plus text-primary"></i> Schedule Details</h2>
+        </div>
+
+        <div class="sims-card-body">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="sims-alert sims-alert-danger"></div>
+
+                <div class="sims-form-grid">
+                    <div class="sims-form-full">
+                        <label for="MajorFilter" class="form-label">Filter by Student Major (Optional)</label>
+                        <select id="MajorFilter" class="form-select">
+                            <option value="">All Majors</option>
+                            @foreach (var m in majors)
+                            {
+                                <option value="@m">@m</option>
+                            }
+                        </select>
+                        <div class="form-text">Select a major to filter classes or quickly pick a class below.</div>
+                    </div>
+
+                    <div>
+                        <label for="ClassQuickSelect" class="form-label">Quick Select Class (Auto-fills fields)</label>
+                        <select id="ClassQuickSelect" class="form-select">
+                            <option value="">-- Choose a class --</option>
+                            @foreach (var cls in classes)
+                            {
+                                var crs = courses.FirstOrDefault(c => c.Id == cls.CourseId);
+                                var clsMajor = classMajors.TryGetValue(cls.ClassCode, out var cm) ? cm : "";
+                                <option value="@cls.ClassCode"
+                                        data-major="@clsMajor"
+                                        data-course-code="@(crs?.CourseCode ?? "")"
+                                        data-subject="@(crs?.CourseName ?? "")"
+                                        data-teacher="@cls.TeacherUsername"
+                                        data-semester="@cls.Semester"
+                                        data-year="@cls.AcademicYear">
+                                    @cls.ClassCode - @cls.ClassName @(string.IsNullOrWhiteSpace(clsMajor) ? "" : $"({clsMajor})")
+                                </option>
+                            }
+                        </select>
+                    </div>
+
+                    <div>
+                        <label asp-for="CourseCode" class="form-label">Course Code <span class="text-danger">*</span></label>
+                        <input asp-for="CourseCode" list="courseCodeOptions" class="form-control" placeholder="Example: C001 or PRG" />
+                        <datalist id="courseCodeOptions">
+                            @foreach (var course in courses)
+                            {
+                                <option value="@course.CourseCode">@course.CourseName</option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="CourseCode" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Subject" class="form-label">Subject <span class="text-danger">*</span></label>
+                        <input asp-for="Subject" class="form-control" placeholder="Enter subject name" />
+                        <span asp-validation-for="Subject" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="ClassName" class="form-label">Class Name <span class="text-danger">*</span></label>
+                        <input asp-for="ClassName" list="classNameOptions" class="form-control" placeholder="Example: SE1801" />
+                        <datalist id="classNameOptions">
+                            @foreach (var cls in classes)
+                            {
+                                <option value="@cls.ClassCode">@cls.ClassName (@cls.Semester - @cls.AcademicYear)</option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="ClassName" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Lecturer" class="form-label">Lecturer <span class="text-danger">*</span></label>
+                        <input asp-for="Lecturer" list="lecturerOptions" class="form-control" placeholder="Enter lecturer name" />
+                        <datalist id="lecturerOptions">
+                            @foreach (var teacher in teachers)
+                            {
+                                <option value="@teacher.Username"></option>
+                            }
+                        </datalist>
+                        <span asp-validation-for="Lecturer" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Room" class="form-label">Classroom <span class="text-danger">*</span></label>
+                        <input asp-for="Room" class="form-control" placeholder="Example: Room A201" />
+                        <span asp-validation-for="Room" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="StudyDate" class="form-label">Study Date <span class="text-danger">*</span></label>
+                        <input asp-for="StudyDate" type="date" class="form-control" />
+                        <span asp-validation-for="StudyDate" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="StartTime" class="form-label">Start Time <span class="text-danger">*</span></label>
+                        <input asp-for="StartTime" type="time" class="form-control" />
+                        <span asp-validation-for="StartTime" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="EndTime" class="form-label">End Time <span class="text-danger">*</span></label>
+                        <input asp-for="EndTime" type="time" class="form-control" />
+                        <span asp-validation-for="EndTime" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Semester" class="form-label">Semester <span class="text-danger">*</span></label>
+                        <select asp-for="Semester" class="form-select">
+                            <option value="">Select semester</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                        </select>
+                        <span asp-validation-for="Semester" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="AcademicYear" class="form-label">Academic Year <span class="text-danger">*</span></label>
+                        <input asp-for="AcademicYear" class="form-control" placeholder="Example: 2026-2027" />
+                        <span asp-validation-for="AcademicYear" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <div class="form-check mt-1">
+                            <input asp-for="RestrictToAssigned" class="form-check-input" />
+                            <label asp-for="RestrictToAssigned" class="form-check-label fw-semibold">
+                                Restrict to explicitly assigned students only (students must be granted permission in Schedule Permissions)
+                            </label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Schedule
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const majorFilter = document.getElementById("MajorFilter");
+            const classSelect = document.getElementById("ClassQuickSelect");
+            if (!majorFilter || !classSelect) return;
+
+            const allOptions = Array.from(classSelect.options).slice(1);
+
+            majorFilter.addEventListener("change", function () {
+                const selectedMajor = majorFilter.value.trim().toLowerCase();
+                classSelect.innerHTML = '<option value="">-- Choose a class --</option>';
+                allOptions.forEach(function (opt) {
+                    const optMajor = (opt.dataset.major || "").toLowerCase();
+                    if (!selectedMajor || optMajor === selectedMajor) {
+                        classSelect.appendChild(opt.cloneNode(true));
+                    }
+                });
+            });
+
+            classSelect.addEventListener("change", function () {
+                const opt = classSelect.options[classSelect.selectedIndex];
+                if (!opt || !opt.value) return;
+                const setVal = (id, val) => {
+                    const el = document.getElementById(id);
+                    if (el && val) el.value = val;
+                };
+                setVal("ClassName", opt.value);
+                setVal("CourseCode", opt.dataset.courseCode);
+                setVal("Subject", opt.dataset.subject);
+                setVal("Lecturer", opt.dataset.teacher);
+                setVal("Semester", opt.dataset.semester);
+                setVal("AcademicYear", opt.dataset.year);
+            });
+        });
+    </script>
+}

@@ -1,0 +1,385 @@
+@using SIMS.Models
+@{
+    ViewData["Title"] = "My Profile";
+    var user = ViewBag.User as User;
+    var role = ViewBag.Role as string ?? "";
+    var username = ViewBag.Username as string ?? "";
+    var student = ViewBag.Student as Student;
+    var myClasses = ViewBag.MyClasses as List<ClassRoom> ?? new List<ClassRoom>();
+    var myCourses = ViewBag.MyCourses as List<Course> ?? new List<Course>();
+
+    var displayName = !string.IsNullOrWhiteSpace(user?.FullName)
+        ? user!.FullName
+        : (!string.IsNullOrWhiteSpace(student?.FullName) ? student!.FullName : username);
+
+    var avatarLetter = string.IsNullOrWhiteSpace(displayName) ? "U" : displayName.Substring(0, 1).ToUpperInvariant();
+    var dobText = !string.IsNullOrWhiteSpace(user?.DateOfBirth) ? user!.DateOfBirth : (student?.DateOfBirth ?? "");
+    int? age = null;
+    if (DateTime.TryParse(dobText, out var parsedDob))
+    {
+        var today = DateTime.Today;
+        int calcAge = today.Year - parsedDob.Year;
+        if (parsedDob.Date > today.AddYears(-calcAge)) calcAge--;
+        age = calcAge;
+    }
+
+    var emailText = !string.IsNullOrWhiteSpace(user?.Email) ? user!.Email : (student?.Email ?? "");
+    var phoneText = !string.IsNullOrWhiteSpace(user?.Phone) ? user!.Phone : (student?.Phone ?? "");
+    var positionText = !string.IsNullOrWhiteSpace(user?.Position) ? user!.Position : role;
+    var deptText = !string.IsNullOrWhiteSpace(user?.Department) ? user!.Department : (student?.Major ?? "");
+    var subjectText = user?.TeachingSubject ?? "";
+}
+
+<style>
+    .profile-hero {
+        background: linear-gradient(135deg, #e0f2fe 0%, #eef2ff 55%, #f3e8ff 100%);
+        border: 1px solid var(--sims-primary-border);
+        border-radius: var(--sims-radius-xl);
+        padding: 28px 32px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        gap: 24px;
+        margin-bottom: 24px;
+    }
+
+    .profile-identity {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .profile-avatar-lg {
+        width: 82px;
+        height: 82px;
+        border-radius: 22px;
+        background: var(--sims-gradient);
+        color: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 32px;
+        font-weight: 800;
+        box-shadow: 0 10px 24px rgba(79, 70, 229, 0.25);
+        flex-shrink: 0;
+    }
+
+    .profile-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 16px;
+        margin-top: 10px;
+        color: var(--sims-text-secondary);
+        font-size: 13px;
+    }
+
+    .profile-meta span {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    .profile-info-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+    }
+
+    .profile-info-box {
+        background: var(--sims-surface-subtle);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 12px;
+        padding: 14px 16px;
+    }
+
+    .profile-info-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--sims-muted);
+        margin-bottom: 4px;
+    }
+
+    .profile-info-value {
+        font-size: 14.5px;
+        font-weight: 700;
+        color: var(--sims-text);
+    }
+
+    @@media (max-width: 640px) {
+        .profile-info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ACCOUNT / PROFILE</div>
+        <h1 class="sims-page-title">User Profile</h1>
+        <p class="sims-page-subtitle">Personal information, role position, department/major, and academic overview.</p>
+    </div>
+
+    <div class="sims-page-actions">
+        <a asp-controller="Assignment" asp-action="Index" class="btn btn-outline-primary">
+            <i class="bi bi-file-earmark-pdf"></i> Assignments
+        </a>
+        <a asp-controller="Schedule" asp-action="Index" class="btn btn-primary">
+            <i class="bi bi-calendar3"></i> View My Schedule
+        </a>
+        <a asp-controller="Home" asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Dashboard
+        </a>
+    </div>
+</div>
+
+<section class="profile-hero">
+    <div class="profile-identity">
+        <div class="profile-avatar-lg">@avatarLetter</div>
+        <div>
+            <div class="d-flex align-items-center gap-2 flex-wrap">
+                <h2 class="mb-0" style="font-size:24px;font-weight:800;">@displayName</h2>
+                <span class="sims-badge sims-badge-primary">@role</span>
+                @if (!string.IsNullOrWhiteSpace(positionText))
+                {
+                    <span class="sims-badge sims-badge-info">@positionText</span>
+                }
+            </div>
+            <div class="profile-meta">
+                <span><i class="bi bi-person-badge"></i> Username: <strong>@username</strong></span>
+                @if (age.HasValue)
+                {
+                    <span><i class="bi bi-cake2"></i> Age: <strong>@age</strong> (@dobText)</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(deptText))
+                {
+                    <span><i class="bi bi-mortarboard"></i> @(role == "Student" ? "Major" : "Department"): <strong>@deptText</strong></span>
+                }
+                @if (!string.IsNullOrWhiteSpace(emailText))
+                {
+                    <span><i class="bi bi-envelope"></i> @emailText</span>
+                }
+                @if (!string.IsNullOrWhiteSpace(phoneText))
+                {
+                    <span><i class="bi bi-telephone"></i> @phoneText</span>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2">
+        @if (role == "Teacher" || role == "Student")
+        {
+            <a asp-controller="Class" asp-action="Index" class="sims-action-btn">
+                <i class="bi bi-easel2"></i> My Classes (@myClasses.Count)
+            </a>
+        }
+        <a asp-controller="Attendance" asp-action="Index" class="sims-action-btn">
+            <i class="bi bi-check2-square"></i> Attendance
+        </a>
+    </div>
+</section>
+
+<div class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h3 class="sims-card-title"><i class="bi bi-person-vcard text-primary"></i> Personal &amp; Role Information</h3>
+    </div>
+    <div class="sims-card-body">
+        <div class="profile-info-grid">
+            <div class="profile-info-box">
+                <div class="profile-info-label">Full Name</div>
+                <div class="profile-info-value">@displayName</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">Username &amp; Role</div>
+                <div class="profile-info-value">@username (@role)</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">Date of Birth &amp; Age</div>
+                <div class="profile-info-value">
+                    @(string.IsNullOrWhiteSpace(dobText) ? "—" : (age.HasValue ? $"{dobText} ({age} years old)" : dobText))
+                </div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">Position / Title</div>
+                <div class="profile-info-value">@(string.IsNullOrWhiteSpace(positionText) ? "—" : positionText)</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">@(role == "Student" ? "Major" : "Department / Faculty")</div>
+                <div class="profile-info-value">@(string.IsNullOrWhiteSpace(deptText) ? "—" : deptText)</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">@(role == "Teacher" ? "Teaching Subject" : role == "Student" ? "Primary Course" : "Responsibility")</div>
+                <div class="profile-info-value">@(string.IsNullOrWhiteSpace(subjectText) ? "—" : subjectText)</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">Email</div>
+                <div class="profile-info-value">@(string.IsNullOrWhiteSpace(emailText) ? "—" : emailText)</div>
+            </div>
+            <div class="profile-info-box">
+                <div class="profile-info-label">Phone</div>
+                <div class="profile-info-value">@(string.IsNullOrWhiteSpace(phoneText) ? "—" : phoneText)</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (role == "Student" && student != null)
+{
+    <section class="sims-stats-grid sims-stats-grid-3">
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon primary"><i class="bi bi-easel2-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@myClasses.Count</div>
+                <div class="sims-stat-label">Enrolled Classes</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon purple"><i class="bi bi-book-half"></i></div>
+            <div>
+                <div class="sims-stat-value">@myCourses.Count</div>
+                <div class="sims-stat-label">Active Courses</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon success"><i class="bi bi-award-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.GradeCount ?? 0)</div>
+                <div class="sims-stat-label">Grade Records (@student.AcademicRecord)</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-easel2-fill text-primary"></i> My Classes</h3>
+        </div>
+        <div class="sims-card-body">
+            @if (myClasses.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var cls in myClasses)
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <a asp-controller="Schedule" asp-action="ClassSchedule" asp-route-id="@cls.Id"
+                               class="p-3 rounded-3 border d-flex justify-content-between align-items-center text-decoration-none"
+                               style="background:var(--sims-surface-subtle);">
+                                <div>
+                                    <span class="sims-code-badge">@cls.ClassCode</span>
+                                    <div class="fw-bold text-dark mt-1">@cls.ClassName</div>
+                                    <small class="text-muted">Teacher: @cls.TeacherUsername</small>
+                                </div>
+                                <i class="bi bi-calendar3 text-primary fs-5"></i>
+                            </a>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No classes assigned yet.</p>
+            }
+        </div>
+    </div>
+}
+else if (role == "Teacher")
+{
+    <section class="sims-stats-grid sims-stats-grid-3">
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon primary"><i class="bi bi-easel2-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@myClasses.Count</div>
+                <div class="sims-stat-label">Teaching Classes</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon purple"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TeacherStudentCount ?? 0)</div>
+                <div class="sims-stat-label">Assigned Students</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon success"><i class="bi bi-calendar-check"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TeacherLessonCount ?? 0)</div>
+                <div class="sims-stat-label">Scheduled Lessons</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title"><i class="bi bi-easel2-fill text-primary"></i> Assigned Teaching Classes</h3>
+        </div>
+        <div class="sims-card-body">
+            @if (myClasses.Any())
+            {
+                <div class="row g-3">
+                    @foreach (var cls in myClasses)
+                    {
+                        <div class="col-12 col-md-6 col-xl-4">
+                            <div class="p-3 rounded-3 border h-100" style="background:var(--sims-surface-subtle);">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <span class="sims-code-badge">@cls.ClassCode</span>
+                                    <span class="sims-badge sims-badge-primary">@cls.Semester</span>
+                                </div>
+                                <div class="fw-bold text-dark mb-1">@cls.ClassName</div>
+                                <div class="text-muted small mb-3">@cls.AcademicYear</div>
+                                <div class="d-flex gap-2">
+                                    <a asp-controller="Schedule" asp-action="ClassSchedule" asp-route-id="@cls.Id" class="sims-action-btn">
+                                        <i class="bi bi-calendar3"></i> Timetable
+                                    </a>
+                                    <a asp-controller="Class" asp-action="Details" asp-route-id="@cls.Id" class="sims-action-btn">
+                                        <i class="bi bi-eye"></i> Details
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+            }
+            else
+            {
+                <p class="text-muted mb-0">No classes assigned to your account yet.</p>
+            }
+        </div>
+    </div>
+}
+else
+{
+    <section class="sims-stats-grid">
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon primary"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TotalStudents ?? 0)</div>
+                <div class="sims-stat-label">Total Students</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon purple"><i class="bi bi-book-half"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TotalCourses ?? 0)</div>
+                <div class="sims-stat-label">Total Courses</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon success"><i class="bi bi-easel2-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TotalClasses ?? 0)</div>
+                <div class="sims-stat-label">Total Classes</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon warning"><i class="bi bi-shield-lock-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@(ViewBag.TotalUsers ?? 0)</div>
+                <div class="sims-stat-label">System Users</div>
+            </div>
+        </div>
+    </section>
+}

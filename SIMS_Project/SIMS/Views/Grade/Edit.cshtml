@@ -1,0 +1,122 @@
+@model SIMS.Models.Grade
+
+@{
+    ViewData["Title"] = "Edit Student Grade";
+    var students = ViewBag.Students as List<SIMS.Models.Student> ?? new List<SIMS.Models.Student>();
+    var courses = ViewBag.Courses as List<SIMS.Models.Course> ?? new List<SIMS.Models.Course>();
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / GRADES</div>
+            <h1 class="sims-page-title">Edit Student Grade</h1>
+            <p class="sims-page-subtitle">Update student information and academic results.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Grades
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-pencil-square text-primary"></i> Grade Information</h2>
+        </div>
+
+        <div class="sims-card-body">
+            <form asp-controller="Grade" asp-action="Edit" method="post">
+                @Html.AntiForgeryToken()
+                <input type="hidden" asp-for="Id" />
+                <div asp-validation-summary="ModelOnly" class="sims-alert sims-alert-danger"></div>
+
+                <h6 class="fw-bold text-uppercase text-muted small mb-3">Student Information</h6>
+                <div class="sims-form-grid mb-4">
+                    <div>
+                        <label asp-for="StudentCode" class="form-label">Select Student</label>
+                        <select asp-for="StudentCode" id="StudentCode" class="form-select">
+                            <option value="">-- Select a student --</option>
+                            @foreach (var student in students)
+                            {
+                                var course = courses.FirstOrDefault(c => c.Id == student.CourseId);
+                                <option value="@student.StudentCode"
+                                        data-name="@student.FullName"
+                                        data-course="@(course?.CourseCode ?? "")"
+                                        data-subject="@(course?.CourseName ?? "")">
+                                    @student.StudentCode - @student.FullName
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="StudentCode" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="StudentName" class="form-label">Student Name</label>
+                        <input asp-for="StudentName" id="StudentName" class="form-control bg-light" readonly />
+                    </div>
+
+                    <div>
+                        <label asp-for="CourseCode" class="form-label">Course Code</label>
+                        <input asp-for="CourseCode" id="CourseCode" class="form-control bg-light" readonly />
+                    </div>
+
+                    <div>
+                        <label asp-for="Subject" class="form-label">Subject</label>
+                        <input asp-for="Subject" id="Subject" class="form-control bg-light" readonly />
+                    </div>
+
+                    <div>
+                        <label asp-for="Semester" class="form-label">Semester</label>
+                        <input asp-for="Semester" class="form-control" />
+                        <span asp-validation-for="Semester" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="AcademicYear" class="form-label">Academic Year</label>
+                        <input asp-for="AcademicYear" class="form-control" />
+                        <span asp-validation-for="AcademicYear" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <h6 class="fw-bold text-uppercase text-muted small mb-3">Academic Scores</h6>
+                <div class="sims-form-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr));">
+                    <div>
+                        <label asp-for="AssignmentGrade" class="form-label">Assignment (20%)</label>
+                        <input asp-for="AssignmentGrade" type="number" min="0" max="10" step="0.01" class="form-control" />
+                        <span asp-validation-for="AssignmentGrade" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="ExamGrade" class="form-label">Exam (30%)</label>
+                        <input asp-for="ExamGrade" type="number" min="0" max="10" step="0.01" class="form-control" />
+                        <span asp-validation-for="ExamGrade" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="FinalGrade" class="form-label">Final (50%)</label>
+                        <input asp-for="FinalGrade" type="number" min="0" max="10" step="0.01" class="form-control" />
+                        <span asp-validation-for="FinalGrade" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Update Grade
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    const studentSelect = document.getElementById("StudentCode");
+    function updateStudentInformation() {
+        const option = studentSelect.options[studentSelect.selectedIndex];
+        document.getElementById("StudentName").value = option.dataset.name || "";
+        document.getElementById("CourseCode").value = option.dataset.course || "";
+        document.getElementById("Subject").value = option.dataset.subject || "";
+    }
+    studentSelect.addEventListener("change", updateStudentInformation);
+    updateStudentInformation();
+</script>

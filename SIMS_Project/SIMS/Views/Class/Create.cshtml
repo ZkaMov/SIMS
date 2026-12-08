@@ -1,0 +1,124 @@
+@model SIMS.Models.ClassRoom
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Create Class";
+    var courses = ViewBag.Courses as List<Course> ?? new List<Course>();
+    var teachers = ViewBag.Teachers as List<User> ?? new List<User>();
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / CLASSES</div>
+            <h1 class="sims-page-title">Create New Class</h1>
+            <p class="sims-page-subtitle">Create a class and assign a course and teacher.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Classes
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-easel2-fill text-primary"></i> Class Details</h2>
+        </div>
+
+        <div class="sims-card-body">
+            <form asp-action="Create" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="text-danger small mb-3"></div>
+
+                <div class="sims-form-grid">
+                    <div>
+                        <label asp-for="ClassCode" class="form-label">Class Code</label>
+                        <input asp-for="ClassCode" class="form-control" placeholder="Example: SE1801" />
+                        <span asp-validation-for="ClassCode" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="ClassName" class="form-label">Class Name</label>
+                        <input asp-for="ClassName" class="form-control" placeholder="Enter class name" />
+                        <span asp-validation-for="ClassName" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="CourseId" class="form-label">Course</label>
+                        <select asp-for="CourseId" class="form-select">
+                            <option value="">-- Select Course --</option>
+                            @foreach (var course in courses)
+                            {
+                                <option value="@course.Id">@course.CourseCode - @course.CourseName</option>
+                            }
+                        </select>
+                        <span asp-validation-for="CourseId" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="TeacherUsername" class="form-label">Assigned Teacher</label>
+                        <select asp-for="TeacherUsername" class="form-select">
+                            <option value="">-- Select Teacher --</option>
+                            @foreach (var teacher in teachers)
+                            {
+                                <option value="@teacher.Username">@teacher.Username</option>
+                            }
+                        </select>
+                        <span asp-validation-for="TeacherUsername" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="Semester" class="form-label">Semester</label>
+                        <select asp-for="Semester" class="form-select">
+                            <option value="">-- Select Semester --</option>
+                            <option value="Semester 1">Semester 1</option>
+                            <option value="Semester 2">Semester 2</option>
+                            <option value="Semester 3">Semester 3</option>
+                            <option value="Summer">Summer</option>
+                        </select>
+                        <span asp-validation-for="Semester" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label for="StartDate" class="form-label">Class Start Date <span class="text-danger">*</span></label>
+                        <input id="StartDate"
+                               name="startDate"
+                               type="date"
+                               value="@(ViewBag.StartDate ?? "")"
+                               class="form-control"
+                               required />
+                    </div>
+
+                    <div>
+                        <label for="EndDate" class="form-label">Class End Date <span class="text-danger">*</span></label>
+                        <input id="EndDate"
+                               name="endDate"
+                               type="date"
+                               value="@(ViewBag.EndDate ?? "")"
+                               class="form-control"
+                               required />
+                        <span asp-validation-for="AcademicYear" class="text-danger small"></span>
+                    </div>
+
+                    <div>
+                        <label asp-for="MaxStudents" class="form-label">Maximum Students</label>
+                        <input asp-for="MaxStudents" type="number" min="1" class="form-control" />
+                        <span asp-validation-for="MaxStudents" class="text-danger small"></span>
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" placeholder="Enter class description"></textarea>
+                        <span asp-validation-for="Description" class="text-danger small"></span>
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Create Class
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,289 @@
+@model SIMS.Models.ClassRoom
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Class Details";
+
+    string role = ViewBag.Role as string ?? "";
+    var students = ViewBag.Students as List<Student> ?? new List<Student>();
+    var course = ViewBag.Course as Course;
+    var classAssignments = ViewBag.ClassAssignments as List<Assignment> ?? new List<Assignment>();
+    var classSubmissions = ViewBag.ClassSubmissions as List<AssignmentSubmission> ?? new List<AssignmentSubmission>();
+    int studentCount = students.Count;
+}
+
+<style>
+    .details-info-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    .details-info-box {
+        background: var(--sims-surface-subtle);
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 12px;
+        padding: 14px 16px;
+    }
+
+    .details-info-label {
+        font-size: 11px;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--sims-muted);
+        margin-bottom: 4px;
+    }
+
+    .details-info-value {
+        font-size: 14px;
+        font-weight: 700;
+        color: var(--sims-text);
+    }
+
+    @@media (max-width: 900px) {
+        .details-info-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+    }
+
+    @@media (max-width: 550px) {
+        .details-info-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+</style>
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / CLASSES / @Model.ClassCode</div>
+        <h1 class="sims-page-title">@Model.ClassName</h1>
+        <p class="sims-page-subtitle">View class information, attendance tools, and enrolled students.</p>
+    </div>
+    <div class="sims-page-actions">
+        <a asp-controller="Schedule" asp-action="ClassSchedule" asp-route-id="@Model.Id" class="btn btn-primary">
+            <i class="bi bi-calendar3"></i> View Class Timetable
+        </a>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Classes
+        </a>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="sims-alert sims-alert-success">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="sims-alert sims-alert-danger">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<div class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-info-circle text-primary"></i> Class Information</h2>
+        <span class="sims-code-badge">@Model.ClassCode</span>
+    </div>
+    <div class="sims-card-body">
+        <div class="details-info-grid">
+            <div class="details-info-box">
+                <div class="details-info-label">Class Code</div>
+                <div class="details-info-value">@Model.ClassCode</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Class Name</div>
+                <div class="details-info-value">@Model.ClassName</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Course</div>
+                <div class="details-info-value">@(course?.CourseName ?? "Unknown course")</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Assigned Teacher</div>
+                <div class="details-info-value">@Model.TeacherUsername</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Semester</div>
+                <div class="details-info-value">@Model.Semester</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Academic Year</div>
+                <div class="details-info-value">@Model.AcademicYear</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Student Capacity</div>
+                <div class="details-info-value">@studentCount / @Model.MaxStudents</div>
+            </div>
+            <div class="details-info-box">
+                <div class="details-info-label">Description</div>
+                <div class="details-info-value">
+                    @(string.IsNullOrWhiteSpace(Model.Description) ? "No description" : Model.Description)
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-check2-square text-primary"></i> Attendance Management</h2>
+    </div>
+    <div class="sims-card-body">
+        <p class="text-muted mb-3">Manage attendance records and monitor student attendance results.</p>
+        <div class="d-flex flex-wrap gap-2">
+            <a asp-controller="Attendance"
+               asp-action="Index"
+               asp-route-classId="@Model.Id"
+               class="btn btn-primary">
+                <i class="bi bi-journal-text"></i> Attendance Records
+            </a>
+
+            <a asp-controller="Attendance"
+               asp-action="Summary"
+               asp-route-classId="@Model.Id"
+               class="btn btn-outline-primary">
+                <i class="bi bi-bar-chart-fill"></i> Attendance Summary
+            </a>
+
+            <a asp-controller="Assignment"
+               asp-action="Index"
+               asp-route-classId="@Model.Id"
+               class="btn btn-outline-primary">
+                <i class="bi bi-file-earmark-pdf"></i> Assignments &amp; PDFs
+            </a>
+
+            @if (role == "Admin" || role == "Teacher")
+            {
+                <a asp-controller="Attendance"
+                   asp-action="Mark"
+                   asp-route-classId="@Model.Id"
+                   asp-route-studyDate="@DateTime.Today.ToString("yyyy-MM-dd")"
+                   class="btn btn-success">
+                    <i class="bi bi-check2-circle"></i> Mark Attendance Today
+                </a>
+            }
+        </div>
+    </div>
+</div>
+
+<div class="sims-card">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-people-fill text-primary"></i> Enrolled Students (@studentCount)</h2>
+    </div>
+
+    <div class="sims-card-body">
+        @if (role == "Admin" || role == "Staff")
+        {
+            <form asp-action="AddStudent" method="post" class="d-flex flex-wrap gap-2 mb-4">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="classId" value="@Model.Id" />
+                <input type="text"
+                       name="studentCode"
+                       class="form-control"
+                       style="max-width: 300px;"
+                       placeholder="Enter student code (e.g. STU001)"
+                       required />
+                <button type="submit" class="btn btn-primary">
+                    <i class="bi bi-person-plus-fill"></i> Add Student
+                </button>
+            </form>
+        }
+
+        <div class="table-responsive">
+            <table class="sims-table">
+                <thead>
+                    <tr>
+                        <th>Student Code</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Phone</th>
+                        <th>Assignment Status</th>
+                        @if (role == "Admin" || role == "Staff")
+                        {
+                            <th class="text-end">Action</th>
+                        }
+                    </tr>
+                </thead>
+                <tbody>
+                    @if (students.Any())
+                    {
+                        @foreach (var student in students)
+                        {
+                            int totalAssign = classAssignments.Count;
+                            int submittedCount = classAssignments.Count(a =>
+                                classSubmissions.Any(s =>
+                                    s.AssignmentId == a.Id &&
+                                    string.Equals(s.StudentCode?.Trim(), student.StudentCode?.Trim(), StringComparison.OrdinalIgnoreCase)));
+
+                            <tr>
+                                <td><span class="sims-code-badge">@student.StudentCode</span></td>
+                                <td class="fw-semibold text-dark">@student.FullName</td>
+                                <td>@student.Email</td>
+                                <td>@student.Phone</td>
+                                <td>
+                                    @if (totalAssign == 0)
+                                    {
+                                        <span class="sims-badge sims-badge-neutral">No Assignments</span>
+                                    }
+                                    else if (submittedCount >= totalAssign)
+                                    {
+                                        <span class="sims-badge sims-badge-success">
+                                            <i class="bi bi-check-circle-fill"></i> Submitted (@submittedCount/@totalAssign)
+                                        </span>
+                                    }
+                                    else if (submittedCount > 0)
+                                    {
+                                        <span class="sims-badge sims-badge-warning">
+                                            <i class="bi bi-hourglass-split"></i> Partial (@submittedCount/@totalAssign)
+                                        </span>
+                                    }
+                                    else
+                                    {
+                                        <span class="sims-badge sims-badge-danger">
+                                            <i class="bi bi-x-circle-fill"></i> Not Submitted (0/@totalAssign)
+                                        </span>
+                                    }
+                                </td>
+                                @if (role == "Admin" || role == "Staff")
+                                {
+                                    <td class="text-end">
+                                        <form asp-action="RemoveStudent"
+                                              method="post"
+                                              class="d-inline"
+                                              onsubmit="return confirm('Remove this student from the class?');">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="classId" value="@Model.Id" />
+                                            <input type="hidden" name="studentCode" value="@student.StudentCode" />
+                                            <button type="submit" class="sims-action-btn sims-action-delete">
+                                                <i class="bi bi-person-dash"></i> Remove
+                                            </button>
+                                        </form>
+                                    </td>
+                                }
+                            </tr>
+                        }
+                    }
+                    else
+                    {
+                        <tr>
+                            <td colspan="@(role == "Admin" || role == "Staff" ? 6 : 5)">
+                                <div class="sims-empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <h4>No enrolled students</h4>
+                                    <p class="mb-0">No students have enrolled in this class yet.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>

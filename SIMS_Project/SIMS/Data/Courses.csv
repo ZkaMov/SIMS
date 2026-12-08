@@ -1,0 +1,13 @@
+﻿Id,CourseCode,CourseName,Description,MaxStudents
+1,C001,Computer Science,Computer Science and Software Development,1000
+2,C002,Information Technology,Information Technology and Systems,100
+3,C003,Business Management,Business Management and Administration,80
+4,C004,Python Programming,Python Programming from Fundamentals to Practical Projects,120
+5,C005,Web Development,HTML CSS JavaScript and Responsive Web Design,120
+6,C006,Database Management,SQL Database Design Queries and Data Management,100
+7,C007,Cloud Computing with AWS,Cloud Computing Fundamentals and Amazon Web Services,100
+8,C008,UI UX Design,User Research Wireframing Prototyping and Interface Design,80
+9,C009,Figma for Interface Design,Designing Interactive Prototypes and User Interfaces with Figma,80
+10,C010,English Communication,English Grammar Speaking Listening and Professional Communication,150
+11,C011,Graphic Design with Canva,Visual Communication Social Media Graphics and Presentation Design,100
+12,C012,SolidWorks 3D Design,3D Modelling Technical Drawing and Mechanical Design Fundamentals,60

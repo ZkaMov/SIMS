@@ -1,0 +1,185 @@
+@model SIMS.Models.ClassSchedule
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Schedule Permissions";
+
+    var matchingClasses = ViewBag.MatchingClasses as List<ClassRoom> ?? new List<ClassRoom>();
+    var enrolledStudentCodes = ViewBag.EnrolledStudentCodes as HashSet<string>
+        ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var grantedCodes = ViewBag.GrantedCodes as HashSet<string>
+        ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+    var students = ViewBag.Students as List<Student> ?? new List<Student>();
+}
+
+<div class="sims-form-container" style="max-width: 960px;">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / SCHEDULE / PERMISSIONS</div>
+            <h1 class="sims-page-title">Schedule Permissions</h1>
+            <p class="sims-page-subtitle">
+                Assign access for <strong>@Model.Subject</strong> (@Model.CourseCode) — Class <strong>@Model.ClassName</strong> (@Model.StudyDate @Model.StartTime - @Model.EndTime).
+            </p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Schedule
+        </a>
+    </div>
+
+    <form asp-action="Permissions" asp-route-id="@Model.Id" method="post">
+        @Html.AntiForgeryToken()
+
+        <div class="sims-card mb-4">
+            <div class="sims-card-header">
+                <h2 class="sims-card-title"><i class="bi bi-shield-lock text-primary"></i> Access Mode</h2>
+            </div>
+            <div class="sims-card-body">
+                <div class="form-check mb-2">
+                    <input class="form-check-input"
+                           type="checkbox"
+                           id="restrictToAssigned"
+                           name="restrictToAssigned"
+                           value="true"
+                           @(Model.RestrictToAssigned ? "checked" : "") />
+                    <label class="form-check-label fw-semibold" for="restrictToAssigned">
+                        Only explicitly assigned students below can view this schedule
+                    </label>
+                </div>
+                <div class="text-muted small">
+                    When unchecked, students actively enrolled in matching class(es)
+                    (@(matchingClasses.Any() ? string.Join(", ", matchingClasses.Select(c => c.ClassCode)) : "none found yet"))
+                    and any checked students below can view this schedule.
+                    When checked, <strong>only</strong> checked students below can view it.
+                </div>
+            </div>
+        </div>
+
+        <div class="sims-card">
+            <div class="sims-card-header">
+                <div>
+                    <h2 class="sims-card-title"><i class="bi bi-people-fill text-primary"></i> Grant Permission to Students</h2>
+                    <div class="text-muted small mt-1">Select students who are authorized to view this schedule.</div>
+                </div>
+                <div class="d-flex flex-wrap gap-2">
+                    <select id="majorFilter" class="form-select form-select-sm" style="width:190px;min-height:34px;">
+                        <option value="">All Majors</option>
+                        @foreach (var m in students.Select(s => s.Major).Where(m => !string.IsNullOrWhiteSpace(m)).Distinct().OrderBy(m => m))
+                        {
+                            <option value="@m">@m</option>
+                        }
+                    </select>
+                    <input type="search"
+                           id="studentFilter"
+                           class="form-control form-control-sm"
+                           style="width:200px;min-height:34px;"
+                           placeholder="Filter by code or name..." />
+                    @if (enrolledStudentCodes.Any())
+                    {
+                        <button type="button" id="selectEnrolledBtn" class="btn btn-sm btn-outline-primary">
+                            Select Class Students (@enrolledStudentCodes.Count)
+                        </button>
+                    }
+                    <button type="button" id="clearAllBtn" class="btn btn-sm btn-secondary">
+                        Clear All
+                    </button>
+                </div>
+            </div>
+
+            <div class="table-responsive" style="max-height: 440px;">
+                <table class="sims-table" id="permTable">
+                    <thead>
+                        <tr>
+                            <th style="width:60px;">Allow</th>
+                            <th>Student Code</th>
+                            <th>Full Name</th>
+                            <th>Major</th>
+                            <th>Class Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var student in students)
+                        {
+                            bool isEnrolledInClass = enrolledStudentCodes.Contains(student.StudentCode);
+                            bool isGranted = grantedCodes.Contains(student.StudentCode);
+
+                            <tr class="perm-row" data-enrolled="@(isEnrolledInClass ? "true" : "false")" data-major="@(student.Major ?? "")">
+                                <td>
+                                    <input type="checkbox"
+                                           class="form-check-input perm-checkbox"
+                                           name="selectedStudentCodes"
+                                           value="@student.StudentCode"
+                                           @(isGranted ? "checked" : "") />
+                                </td>
+                                <td><span class="sims-code-badge">@student.StudentCode</span></td>
+                                <td class="fw-semibold text-dark">@student.FullName</td>
+                                <td><span class="sims-badge sims-badge-primary">@(string.IsNullOrWhiteSpace(student.Major) ? "N/A" : student.Major)</span></td>
+                                <td>
+                                    @if (isEnrolledInClass)
+                                    {
+                                        <span class="sims-badge sims-badge-info">Enrolled in @Model.ClassName</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Not in class</span>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="sims-card-body pt-0">
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Permissions
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const filterInput = document.getElementById("studentFilter");
+        const majorFilter = document.getElementById("majorFilter");
+        const rows = Array.from(document.querySelectorAll("#permTable tbody tr.perm-row"));
+        const selectEnrolledBtn = document.getElementById("selectEnrolledBtn");
+        const clearAllBtn = document.getElementById("clearAllBtn");
+
+        function applyFilters() {
+            const keyword = filterInput ? filterInput.value.trim().toLowerCase() : "";
+            const major = majorFilter ? majorFilter.value.trim().toLowerCase() : "";
+            rows.forEach(function (row) {
+                const matchesText = row.textContent.toLowerCase().includes(keyword);
+                const matchesMajor = !major || (row.dataset.major || "").toLowerCase() === major;
+                row.style.display = (matchesText && matchesMajor) ? "" : "none";
+            });
+        }
+
+        if (filterInput) filterInput.addEventListener("input", applyFilters);
+        if (majorFilter) majorFilter.addEventListener("change", applyFilters);
+
+        if (selectEnrolledBtn) {
+            selectEnrolledBtn.addEventListener("click", function () {
+                rows.forEach(function (row) {
+                    if (row.dataset.enrolled === "true") {
+                        const cb = row.querySelector(".perm-checkbox");
+                        if (cb) cb.checked = true;
+                    }
+                });
+            });
+        }
+
+        if (clearAllBtn) {
+            clearAllBtn.addEventListener("click", function () {
+                rows.forEach(function (row) {
+                    const cb = row.querySelector(".perm-checkbox");
+                    if (cb) cb.checked = false;
+                });
+            });
+        }
+    });
+</script>

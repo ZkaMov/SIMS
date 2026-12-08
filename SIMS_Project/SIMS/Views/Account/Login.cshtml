@@ -1,0 +1,389 @@
+@{
+    ViewData["Title"] = "Login";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .login-page {
+        width: 100%;
+        min-height: calc(100vh - 180px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 12px 0;
+    }
+
+    .login-shell {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        align-items: stretch;
+        width: 100%;
+        max-width: 1120px;
+        min-height: 600px;
+        margin: 0 auto;
+        overflow: hidden;
+        border: 1px solid var(--sims-border-soft);
+        border-radius: 24px;
+        background: var(--sims-surface);
+        box-shadow: var(--sims-shadow-lg);
+    }
+
+    .login-visual {
+        position: relative;
+        isolation: isolate;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        padding: 40px 44px;
+        overflow: hidden;
+        color: #fff;
+        background: var(--sims-gradient);
+    }
+
+    .login-visual::before {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 90px;
+        right: -120px;
+        width: 320px;
+        height: 320px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        border-radius: 50%;
+        box-shadow: 0 0 0 32px rgba(255, 255, 255, 0.04), 0 0 0 68px rgba(255, 255, 255, 0.02);
+        pointer-events: none;
+    }
+
+    .login-visual::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        bottom: -110px;
+        left: -70px;
+        width: 240px;
+        height: 240px;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.08);
+        pointer-events: none;
+    }
+
+    .login-brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: 22px;
+        font-weight: 800;
+        letter-spacing: -0.5px;
+        color: #fff;
+    }
+
+    .login-brand-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 44px;
+        height: 44px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 13px;
+        background: rgba(255, 255, 255, 0.14);
+        font-size: 20px;
+    }
+
+    .login-label {
+        display: inline-block;
+        margin-bottom: 18px;
+        padding: 7px 14px;
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.12);
+        color: #eef2ff;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 1.2px;
+        text-transform: uppercase;
+    }
+
+    .login-heading {
+        margin: 0 0 16px;
+        font-family: 'Plus Jakarta Sans', sans-serif;
+        font-size: clamp(30px, 3vw, 42px);
+        font-weight: 800;
+        line-height: 1.18;
+        letter-spacing: -1.2px;
+        color: #fff;
+    }
+
+    .login-heading span {
+        color: #c7d2fe;
+    }
+
+    .login-description {
+        margin: 0 0 28px;
+        color: #e0e7ff;
+        font-size: 14px;
+        line-height: 1.7;
+    }
+
+    .login-features {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .login-feature {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        color: #f8fafc;
+        font-size: 13.5px;
+        font-weight: 500;
+    }
+
+    .login-feature-icon {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        flex: 0 0 36px;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        border-radius: 10px;
+        background: rgba(255, 255, 255, 0.12);
+        font-size: 16px;
+    }
+
+    .login-visual-footer {
+        padding-top: 18px;
+        border-top: 1px solid rgba(255, 255, 255, 0.18);
+        color: #e0e7ff;
+        font-size: 12px;
+    }
+
+    .login-form-panel {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        padding: 40px 44px;
+        background: var(--sims-surface);
+    }
+
+    .login-form-inner {
+        width: 100%;
+        max-width: 390px;
+    }
+
+    .login-form-title {
+        margin: 0 0 8px;
+        font-size: 30px;
+        font-weight: 800;
+        letter-spacing: -0.8px;
+    }
+
+    .login-form-subtitle {
+        margin: 0 0 28px;
+        color: var(--sims-muted);
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    .login-input-wrap {
+        position: relative;
+        margin-bottom: 18px;
+    }
+
+    .login-input {
+        height: 48px;
+        padding: 0 16px;
+        background: var(--sims-surface-subtle);
+    }
+
+    .login-input:focus {
+        background: #fff;
+    }
+
+    .password-input {
+        padding-right: 70px;
+    }
+
+    .toggle-password {
+        position: absolute;
+        top: 50%;
+        right: 12px;
+        transform: translateY(-50%);
+        padding: 4px 8px;
+        border: none;
+        border-radius: 6px;
+        background: transparent;
+        color: var(--sims-primary);
+        font-size: 12px;
+        font-weight: 700;
+        cursor: pointer;
+    }
+
+    .toggle-password:hover {
+        background: var(--sims-primary-soft);
+    }
+
+    .login-submit {
+        width: 100%;
+        min-height: 48px;
+        font-size: 14px;
+        margin-top: 6px;
+    }
+
+    .login-security-note {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        margin-top: 22px;
+        padding-top: 18px;
+        border-top: 1px solid var(--sims-border-soft);
+        color: var(--sims-muted);
+        font-size: 12px;
+        text-align: center;
+    }
+
+    @@media (max-width: 900px) {
+        .login-shell {
+            grid-template-columns: 1fr;
+            min-height: auto;
+        }
+
+        .login-visual,
+        .login-form-panel {
+            padding: 32px 24px;
+        }
+    }
+</style>
+
+<div class="login-page">
+    <div class="login-shell">
+        <section class="login-visual">
+            <div class="login-brand">
+                <div class="login-brand-icon">
+                    <i class="bi bi-mortarboard-fill"></i>
+                </div>
+                <span>SIMS</span>
+            </div>
+
+            <div>
+                <div class="login-label">Student Information System</div>
+
+                <h1 class="login-heading">
+                    Smarter Learning.<br>
+                    <span>Brighter Future.</span>
+                </h1>
+
+                <p class="login-description">
+                    Access student information, explore courses, manage schedules, and track academic progress through one unified platform.
+                </p>
+
+                <div class="login-features">
+                    <div class="login-feature">
+                        <div class="login-feature-icon"><i class="bi bi-book-half"></i></div>
+                        <span>Explore courses and class enrollment</span>
+                    </div>
+
+                    <div class="login-feature">
+                        <div class="login-feature-icon"><i class="bi bi-people-fill"></i></div>
+                        <span>Manage student profiles, grades &amp; attendance</span>
+                    </div>
+
+                    <div class="login-feature">
+                        <div class="login-feature-icon"><i class="bi bi-shield-lock-fill"></i></div>
+                        <span>Role-based access for Admin, Staff, Teacher &amp; Student</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="login-visual-footer">
+                SIMS · Student Information Management System
+            </div>
+        </section>
+
+        <section class="login-form-panel">
+            <div class="login-form-inner">
+                <div class="sims-eyebrow">Welcome back</div>
+                <h2 class="login-form-title">Sign in to SIMS</h2>
+                <p class="login-form-subtitle">
+                    Enter your account credentials to continue to your dashboard.
+                </p>
+
+                <form asp-controller="Account" asp-action="Login" method="post">
+                    @Html.AntiForgeryToken()
+
+                    <div>
+                        <label for="username" class="form-label">Username</label>
+                        <div class="login-input-wrap">
+                            <input id="username"
+                                   type="text"
+                                   name="username"
+                                   class="form-control login-input"
+                                   placeholder="Enter your username"
+                                   autocomplete="username"
+                                   required>
+                        </div>
+                    </div>
+
+                    <div>
+                        <label for="password" class="form-label">Password</label>
+                        <div class="login-input-wrap">
+                            <input id="password"
+                                   type="password"
+                                   name="password"
+                                   class="form-control login-input password-input"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password"
+                                   required>
+
+                            <button type="button"
+                                    class="toggle-password"
+                                    id="togglePassword"
+                                    aria-controls="password"
+                                    aria-label="Show password">
+                                Show
+                            </button>
+                        </div>
+                    </div>
+
+                    @if (ViewBag.Error != null)
+                    {
+                        <div class="sims-alert sims-alert-danger" role="alert">
+                            <i class="bi bi-exclamation-circle-fill"></i>
+                            <span>@ViewBag.Error</span>
+                        </div>
+                    }
+
+                    <button type="submit" class="btn btn-primary login-submit">
+                        <span>Sign in to your account</span>
+                        <i class="bi bi-arrow-right"></i>
+                    </button>
+                </form>
+
+                <div class="login-security-note">
+                    <i class="bi bi-lock-fill"></i>
+                    <span>Use your assigned SIMS account to sign in securely.</span>
+                </div>
+            </div>
+        </section>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        const passwordInput = document.getElementById("password");
+        const toggleButton = document.getElementById("togglePassword");
+
+        if (passwordInput && toggleButton) {
+            toggleButton.addEventListener("click", function () {
+                const showPassword = passwordInput.type === "password";
+                passwordInput.type = showPassword ? "text" : "password";
+                toggleButton.textContent = showPassword ? "Hide" : "Show";
+                toggleButton.setAttribute("aria-label", showPassword ? "Hide password" : "Show password");
+            });
+        }
+    });
+</script>

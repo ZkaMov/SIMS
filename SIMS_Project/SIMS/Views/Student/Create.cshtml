@@ -1,0 +1,133 @@
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = "Add Student";
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / STUDENTS</div>
+            <h1 class="sims-page-title">Add Student</h1>
+            <p class="sims-page-subtitle">Enter the information below to create a new student record.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Students
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-person-plus-fill text-primary"></i> Student Information</h2>
+        </div>
+
+        <div class="sims-card-body">
+            @if (ViewBag.Error != null)
+            {
+                <div class="sims-alert sims-alert-danger" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span>@ViewBag.Error</span>
+                </div>
+            }
+
+            <form asp-controller="Student" asp-action="Create" method="post">
+                <div class="sims-form-grid">
+                    <div>
+                        <label for="StudentCode" class="form-label">Student Code <span class="text-danger">*</span></label>
+                        <input id="StudentCode"
+                               name="StudentCode"
+                               class="form-control"
+                               maxlength="30"
+                               required
+                               placeholder="e.g. STU001" />
+                    </div>
+
+                    <div>
+                        <label for="FullName" class="form-label">Full Name <span class="text-danger">*</span></label>
+                        <input id="FullName"
+                               name="FullName"
+                               class="form-control"
+                               maxlength="100"
+                               required
+                               placeholder="Enter full name" />
+                    </div>
+
+                    <div>
+                        <label for="DateOfBirth" class="form-label">Date of Birth</label>
+                        <input id="DateOfBirth"
+                               name="DateOfBirth"
+                               type="date"
+                               class="form-control" />
+                    </div>
+
+                    <div>
+                        <label for="Email" class="form-label">Email</label>
+                        <input id="Email"
+                               name="Email"
+                               type="email"
+                               class="form-control"
+                               maxlength="150"
+                               placeholder="example@email.com" />
+                    </div>
+
+                    <div>
+                        <label for="Phone" class="form-label">Phone</label>
+                        <input id="Phone"
+                               name="Phone"
+                               type="tel"
+                               class="form-control"
+                               maxlength="20"
+                               placeholder="Enter phone number" />
+                    </div>
+
+                    <div>
+                        <label for="AcademicRecord" class="form-label">Academic Record</label>
+                        <input id="AcademicRecord"
+                               name="AcademicRecord"
+                               class="form-control"
+                               maxlength="200"
+                               placeholder="Enter academic record" />
+                    </div>
+
+                    <div>
+                        <label for="Major" class="form-label">Major</label>
+                        <select id="Major" name="Major" class="form-select">
+                            <option value="">Select a major</option>
+                            <option value="Software Engineering">Software Engineering</option>
+                            <option value="Information Technology">Information Technology</option>
+                            <option value="Business Administration">Business Administration</option>
+                            <option value="UI/UX & Graphic Design">UI/UX &amp; Graphic Design</option>
+                            <option value="English & Communication">English &amp; Communication</option>
+                            <option value="Mechanical & 3D Design">Mechanical &amp; 3D Design</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="CourseId" class="form-label">Course <span class="text-danger">*</span></label>
+                        <select id="CourseId" name="CourseId" class="form-select" required>
+                            <option value="">Select a course</option>
+                            @if (ViewBag.Courses != null)
+                            {
+                                @foreach (Course course in ViewBag.Courses)
+                                {
+                                    <option value="@course.Id">@course.CourseCode - @course.CourseName</option>
+                                }
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Fields marked with <span class="text-danger">*</span> are required.
+                </p>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Student
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

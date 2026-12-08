@@ -1,0 +1,71 @@
+@model SIMS.Models.Course
+
+@{
+    ViewData["Title"] = "Edit Course";
+}
+
+<div class="sims-form-container">
+    <div class="sims-page-header">
+        <div>
+            <div class="sims-eyebrow">SIMS / COURSES</div>
+            <h1 class="sims-page-title">Edit Course</h1>
+            <p class="sims-page-subtitle">Update the course information below.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-secondary">
+            <i class="bi bi-arrow-left"></i> Back to Courses
+        </a>
+    </div>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-pencil-square text-primary"></i> Course Information</h2>
+        </div>
+
+        <div class="sims-card-body">
+            @if (ViewBag.Error != null)
+            {
+                <div class="sims-alert sims-alert-danger" role="alert">
+                    <i class="bi bi-exclamation-circle-fill"></i>
+                    <span>@ViewBag.Error</span>
+                </div>
+            }
+
+            <form asp-controller="Course" asp-action="Edit" method="post">
+                <input asp-for="Id" type="hidden" />
+
+                <div class="sims-form-grid">
+                    <div>
+                        <label asp-for="CourseCode" class="form-label">Course Code <span class="text-danger">*</span></label>
+                        <input asp-for="CourseCode" class="form-control" maxlength="30" required placeholder="Enter course code" />
+                    </div>
+
+                    <div>
+                        <label asp-for="MaxStudents" class="form-label">Maximum Students <span class="text-danger">*</span></label>
+                        <input asp-for="MaxStudents" type="number" min="0" class="form-control" required />
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label asp-for="CourseName" class="form-label">Course Name <span class="text-danger">*</span></label>
+                        <input asp-for="CourseName" class="form-control" maxlength="100" required placeholder="Enter course name" />
+                    </div>
+
+                    <div class="sims-form-full">
+                        <label asp-for="Description" class="form-label">Description</label>
+                        <textarea asp-for="Description" class="form-control" rows="4" maxlength="500" placeholder="Enter course description"></textarea>
+                    </div>
+                </div>
+
+                <p class="text-muted small mt-3 mb-0">
+                    Fields marked with <span class="text-danger">*</span> are required.
+                </p>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-check-lg"></i> Save Changes
+                    </button>
+                    <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

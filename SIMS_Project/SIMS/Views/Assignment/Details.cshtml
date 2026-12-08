@@ -1,0 +1,386 @@
+@model SIMS.Models.Assignment
+@using SIMS.Models
+
+@{
+    ViewData["Title"] = Model.Title;
+    var role = ViewBag.Role as string ?? "";
+    var classRoom = ViewBag.ClassRoom as ClassRoom;
+    var enrolledStudents = ViewBag.EnrolledStudents as List<Student> ?? new List<Student>();
+    var submissions = ViewBag.Submissions as List<AssignmentSubmission> ?? new List<AssignmentSubmission>();
+    var mySubmission = ViewBag.MySubmission as AssignmentSubmission;
+
+    bool isPastDue = DateTime.TryParse(Model.DueDate, out var dueDt) && DateTime.Now > dueDt;
+}
+
+<div class="sims-page-header">
+    <div>
+        <div class="sims-eyebrow">SIMS / ASSIGNMENTS / @(classRoom?.ClassCode ?? "")</div>
+        <h1 class="sims-page-title">@Model.Title</h1>
+        <p class="sims-page-subtitle">
+            Class: <strong>@classRoom?.ClassCode - @classRoom?.ClassName</strong> ·
+            Created by <strong>@Model.CreatedBy</strong> on @Model.CreatedAt
+        </p>
+    </div>
+    <a asp-action="Index" asp-route-classId="@Model.ClassId" class="btn btn-secondary">
+        <i class="bi bi-arrow-left"></i> Back to Assignments
+    </a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="sims-alert sims-alert-success">
+        <i class="bi bi-check-circle-fill"></i>
+        <span>@TempData["Success"]</span>
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="sims-alert sims-alert-danger">
+        <i class="bi bi-exclamation-circle-fill"></i>
+        <span>@TempData["Error"]</span>
+    </div>
+}
+
+<div class="sims-card mb-4">
+    <div class="sims-card-header">
+        <h2 class="sims-card-title"><i class="bi bi-info-circle text-primary"></i> Assignment Details</h2>
+        <span class="sims-badge @(isPastDue ? "sims-badge-danger" : "sims-badge-warning")">
+            <i class="bi bi-clock"></i> Due: @Model.DueDate @(isPastDue ? "(Overdue)" : "(Open)")
+        </span>
+    </div>
+    <div class="sims-card-body">
+        <p class="text-dark mb-3" style="white-space: pre-line;">
+            @(string.IsNullOrWhiteSpace(Model.Description) ? "No additional instructions provided." : Model.Description)
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.AttachmentPath))
+        {
+            <div class="p-3 rounded-3 border d-flex align-items-center justify-content-between flex-wrap gap-2" style="background:var(--sims-surface-subtle);">
+                <div class="d-flex align-items-center gap-2">
+                    <i class="bi bi-file-earmark-pdf-fill text-danger fs-4"></i>
+                    <div>
+                        <div class="fw-bold text-dark">@Model.AttachmentName</div>
+                        <div class="text-muted small">Assignment instruction PDF</div>
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <a asp-action="ViewAttachmentPdf" asp-route-id="@Model.Id" target="_blank" class="btn btn-sm btn-primary">
+                        <i class="bi bi-eye"></i> View PDF
+                    </a>
+                    <a asp-action="ViewAttachmentPdf" asp-route-id="@Model.Id" asp-route-download="true" class="btn btn-sm btn-secondary">
+                        <i class="bi bi-download"></i> Download
+                    </a>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@if (role == "Student")
+{
+    <div class="sims-card mb-4">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-cloud-upload text-primary"></i> Submit Your PDF Work</h2>
+            @if (mySubmission != null)
+            {
+                <span class="sims-badge @(mySubmission.Status == "Late" ? "sims-badge-warning" : "sims-badge-success")">
+                    @mySubmission.Status · @mySubmission.SubmittedAt
+                </span>
+            }
+            else
+            {
+                <span class="sims-badge sims-badge-neutral">Not Submitted</span>
+            }
+        </div>
+        <div class="sims-card-body">
+            @if (mySubmission != null)
+            {
+                <div class="p-3 rounded-3 border mb-4" style="background:var(--sims-success-bg); border-color:#a7f3d0 !important;">
+                    <div class="d-flex align-items-center justify-content-between flex-wrap gap-2 mb-2">
+                        <div>
+                            <div class="fw-bold text-dark">
+                                <i class="bi bi-file-earmark-pdf-fill text-danger"></i> @mySubmission.FileName
+                            </div>
+                            <div class="text-muted small">Submitted at @mySubmission.SubmittedAt (@mySubmission.Status)</div>
+                            @if (!string.IsNullOrWhiteSpace(mySubmission.Note))
+                            {
+                                <div class="text-muted small mt-1">Note: @mySubmission.Note</div>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(mySubmission.Score))
+                            {
+                                <div class="mt-2 d-flex flex-wrap align-items-center gap-2">
+                                    <span class="sims-badge sims-badge-primary">
+                                        <i class="bi bi-star-fill"></i> Score: @mySubmission.Score / 10
+                                    </span>
+                                    @if (!string.IsNullOrWhiteSpace(mySubmission.Feedback))
+                                    {
+                                        <span class="text-dark small"><strong>Feedback:</strong> @mySubmission.Feedback</span>
+                                    }
+                                </div>
+                            }
+                        </div>
+                        <div class="d-flex gap-2">
+                            <a asp-action="ViewSubmissionPdf" asp-route-id="@mySubmission.Id" target="_blank" class="btn btn-sm btn-primary">
+                                <i class="bi bi-eye"></i> Open PDF
+                            </a>
+                            <a asp-action="ViewSubmissionPdf" asp-route-id="@mySubmission.Id" asp-route-download="true" class="btn btn-sm btn-secondary">
+                                <i class="bi bi-download"></i> Download
+                            </a>
+                        </div>
+                    </div>
+
+                    <div class="mt-3">
+                        <iframe src="@Url.Action("ViewSubmissionPdf", "Assignment", new { id = mySubmission.Id })"
+                                style="width:100%;height:480px;border:1px solid var(--sims-border);border-radius:10px;background:#fff;"
+                                title="Submitted PDF Preview"></iframe>
+                    </div>
+                </div>
+            }
+
+            <form asp-action="Submit" method="post" enctype="multipart/form-data">
+                @Html.AntiForgeryToken()
+                <input type="hidden" name="assignmentId" value="@Model.Id" />
+
+                <div class="sims-form-grid">
+                    <div>
+                        <label for="pdfFile" class="form-label">
+                            @(mySubmission != null ? "Replace Submitted PDF" : "Upload PDF File") <span class="text-danger">*</span>
+                        </label>
+                        <input id="pdfFile"
+                               name="pdfFile"
+                               type="file"
+                               accept=".pdf,application/pdf"
+                               class="form-control"
+                               required />
+                        <div class="form-text">Only PDF (.pdf) files are accepted.</div>
+                    </div>
+
+                    <div>
+                        <label for="note" class="form-label">Note (Optional)</label>
+                        <input id="note"
+                               name="note"
+                               type="text"
+                               class="form-control"
+                               placeholder="Any note for your teacher..." />
+                    </div>
+                </div>
+
+                <div class="sims-form-actions">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="bi bi-upload"></i> @(mySubmission != null ? "Resubmit PDF" : "Submit PDF")
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+}
+else
+{
+    int submittedTotal = enrolledStudents.Count(stu =>
+        submissions.Any(s => string.Equals(s.StudentCode?.Trim(), stu.StudentCode?.Trim(), StringComparison.OrdinalIgnoreCase)));
+    int lateTotal = enrolledStudents.Count(stu =>
+        submissions.Any(s => string.Equals(s.StudentCode?.Trim(), stu.StudentCode?.Trim(), StringComparison.OrdinalIgnoreCase) && s.Status == "Late"));
+    int notSubmittedTotal = enrolledStudents.Count - submittedTotal;
+
+    <section class="sims-stats-grid">
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon primary"><i class="bi bi-people-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@enrolledStudents.Count</div>
+                <div class="sims-stat-label">Total Students</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon success"><i class="bi bi-check-circle-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@submittedTotal</div>
+                <div class="sims-stat-label">Submitted</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon warning"><i class="bi bi-clock-history"></i></div>
+            <div>
+                <div class="sims-stat-value">@lateTotal</div>
+                <div class="sims-stat-label">Late Submissions</div>
+            </div>
+        </div>
+        <div class="sims-stat-card">
+            <div class="sims-stat-icon danger"><i class="bi bi-x-circle-fill"></i></div>
+            <div>
+                <div class="sims-stat-value">@notSubmittedTotal</div>
+                <div class="sims-stat-label">Not Submitted</div>
+            </div>
+        </div>
+    </section>
+
+    <div class="sims-card">
+        <div class="sims-card-header">
+            <h2 class="sims-card-title"><i class="bi bi-people-fill text-primary"></i> Student Submissions (@submittedTotal / @enrolledStudents.Count)</h2>
+            <select id="submissionStatusFilter" class="form-select form-select-sm" style="width:180px;min-height:34px;">
+                <option value="all">All Students</option>
+                <option value="submitted">Submitted Only</option>
+                <option value="missing">Not Submitted Only</option>
+            </select>
+        </div>
+        <div class="table-responsive">
+            <table class="sims-table" id="submissionsTable">
+                <thead>
+                    <tr>
+                        <th>Student Code</th>
+                        <th>Full Name</th>
+                        <th>Status</th>
+                        <th>Submitted At</th>
+                        <th>PDF File</th>
+                        <th>Grade / Feedback</th>
+                        <th class="text-end">View / Download</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var stu in enrolledStudents)
+                    {
+                        var sub = submissions.FirstOrDefault(s =>
+                            string.Equals(s.StudentCode?.Trim(), stu.StudentCode?.Trim(), StringComparison.OrdinalIgnoreCase));
+
+                        <tr class="sub-row" data-submitted="@(sub != null ? "submitted" : "missing")">
+                            <td><span class="sims-code-badge">@stu.StudentCode</span></td>
+                            <td class="fw-semibold text-dark">@stu.FullName</td>
+                            <td>
+                                @if (sub != null)
+                                {
+                                    <span class="sims-badge @(sub.Status == "Late" ? "sims-badge-warning" : "sims-badge-success")">
+                                        @sub.Status
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="sims-badge sims-badge-danger">Not Submitted</span>
+                                }
+                            </td>
+                            <td>@(sub?.SubmittedAt ?? "—")</td>
+                            <td>
+                                @if (sub != null)
+                                {
+                                    <span class="text-dark small fw-semibold">
+                                        <i class="bi bi-file-earmark-pdf-fill text-danger"></i> @sub.FileName
+                                    </span>
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td>
+                                @if (sub != null)
+                                {
+                                    if (role == "Admin" || role == "Teacher")
+                                    {
+                                        <form asp-action="GradeSubmission" method="post" class="d-flex flex-wrap align-items-center gap-1">
+                                            @Html.AntiForgeryToken()
+                                            <input type="hidden" name="submissionId" value="@sub.Id" />
+                                            <input type="hidden" name="assignmentId" value="@Model.Id" />
+                                            <input type="number"
+                                                   name="score"
+                                                   value="@sub.Score"
+                                                   min="0"
+                                                   max="10"
+                                                   step="0.25"
+                                                   class="form-control form-control-sm"
+                                                   style="width:74px;min-height:32px;"
+                                                   placeholder="0-10"
+                                                   required />
+                                            <input type="text"
+                                                   name="feedback"
+                                                   value="@sub.Feedback"
+                                                   class="form-control form-control-sm"
+                                                   style="width:140px;min-height:32px;"
+                                                   placeholder="Feedback..." />
+                                            <button type="submit" class="sims-action-btn sims-action-success">
+                                                <i class="bi bi-check-lg"></i> Save
+                                            </button>
+                                        </form>
+                                    }
+                                    else if (!string.IsNullOrWhiteSpace(sub.Score))
+                                    {
+                                        <span class="sims-badge sims-badge-primary">@sub.Score / 10</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted small">Pending</span>
+                                    }
+                                }
+                                else
+                                {
+                                    <span class="text-muted small">—</span>
+                                }
+                            </td>
+                            <td class="text-end text-nowrap">
+                                @if (sub != null)
+                                {
+                                    <div class="sims-action-group">
+                                        <button type="button"
+                                                class="sims-action-btn"
+                                                onclick="previewPdf('@Url.Action("ViewSubmissionPdf", "Assignment", new { id = sub.Id })', '@stu.StudentCode - @sub.FileName')">
+                                            <i class="bi bi-eye"></i> Preview PDF
+                                        </button>
+                                        <a asp-action="ViewSubmissionPdf" asp-route-id="@sub.Id" target="_blank" class="sims-action-btn">
+                                            <i class="bi bi-box-arrow-up-right"></i> Open Tab
+                                        </a>
+                                        <a asp-action="ViewSubmissionPdf" asp-route-id="@sub.Id" asp-route-download="true" class="sims-action-btn sims-action-success">
+                                            <i class="bi bi-download"></i> Download
+                                        </a>
+                                    </div>
+                                }
+                            </td>
+                        </tr>
+                    }
+
+                    @if (!enrolledStudents.Any())
+                    {
+                        <tr>
+                            <td colspan="7">
+                                <div class="sims-empty-state">
+                                    <i class="bi bi-people"></i>
+                                    <h4>No enrolled students</h4>
+                                    <p class="mb-0">No active students are enrolled in this class yet.</p>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div id="pdfPreviewCard" class="sims-card mt-4" style="display:none;">
+        <div class="sims-card-header">
+            <h3 class="sims-card-title" id="pdfPreviewTitle"><i class="bi bi-file-earmark-pdf-fill text-danger"></i> PDF Preview</h3>
+            <button type="button" class="btn btn-sm btn-secondary" onclick="document.getElementById('pdfPreviewCard').style.display='none';">
+                <i class="bi bi-x-lg"></i> Close
+            </button>
+        </div>
+        <div class="sims-card-body">
+            <iframe id="pdfPreviewFrame"
+                    src=""
+                    style="width:100%;height:620px;border:1px solid var(--sims-border);border-radius:12px;background:#fff;"
+                    title="Student PDF Preview"></iframe>
+        </div>
+    </div>
+
+    <script>
+        function previewPdf(url, title) {
+            document.getElementById("pdfPreviewTitle").innerHTML = '<i class="bi bi-file-earmark-pdf-fill text-danger"></i> ' + title;
+            document.getElementById("pdfPreviewFrame").src = url;
+            const card = document.getElementById("pdfPreviewCard");
+            card.style.display = "block";
+            card.scrollIntoView({ behavior: "smooth" });
+        }
+
+        document.getElementById("submissionStatusFilter")?.addEventListener("change", function () {
+            const val = this.value;
+            document.querySelectorAll("#submissionsTable tbody tr.sub-row").forEach(function (row) {
+                row.style.display = (val === "all" || row.dataset.submitted === val) ? "" : "none";
+            });
+        });
+    </script>
+}
